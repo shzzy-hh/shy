@@ -140,32 +140,28 @@ function addAddress() {
   App.showToast('地址添加成功');
 }
 
-function submitOrder() {
+async function submitOrder() {
   if (!App.isLogin) { App.showToast('请先登录'); setTimeout(() => location='login.html', 800); return; }
   const payAmount = recalc();
   const addr = addresses.find(a => a.id === selectedAddressId);
   if (!addr) { App.showToast('请选择收货地址'); return; }
 
-  const now = Date.now();
-  const orderSn = 'SY' + now + String(Math.floor(Math.random()*10000)).padStart(4,'0');
-  const order = {
-    orderSn, status: '待支付', createTime: now, totalAmount: payAmount, payAmount,
-    goods: checkoutItems.map(i => ({ ...i })),
-    address: { name: addr.name, phone: addr.phone, addr: addr.addr }
+  const orderData = {
+    member_id: 1,
+    items: checkoutItems.map(i => ({ skuId: i.skuId, name: i.name, img: i.img, spec: i.spec, price: i.price, count: i.count })),
+    address_id: selectedAddressId,
+    total_amount: payAmount,
+    pay_amount: payAmount
   };
+  const result = await apiPost('/orders', orderData);
 
-  const orders = JSON.parse(localStorage.getItem('orders') || '[]');
-  orders.unshift(order);
-  localStorage.setItem('orders', JSON.stringify(orders));
-
-  const checkedSkus = new Set(checkoutItems.map(i => i.skuId));
   App.cartItems = App.cartItems.filter(i => !i.checked);
   App.cartCount = App.cartItems.reduce((s, i) => s + i.count, 0);
   App.saveCart();
   App.renderCartBadge();
 
   App.showToast('订单提交成功');
-  setTimeout(() => location = 'payment.html?orderSn=' + orderSn, 600);
+  setTimeout(() => location = 'payment.html?orderSn=' + result.order_sn, 600);
 }
 
 document.addEventListener('DOMContentLoaded', renderCheckout);

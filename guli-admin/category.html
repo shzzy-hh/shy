@@ -64,27 +64,13 @@
 
 <script src="js/admin.js"></script>
 <script>
-const catData = [
-  { id: 1, name: '手机数码', children: [
-    { id: 11, name: '手机通讯', children: [{ id: 111, name: '智能手机' }, { id: 112, name: '功能机' }, { id: 113, name: '对讲机' }] },
-    { id: 12, name: '电脑办公', children: [{ id: 121, name: '笔记本' }, { id: 122, name: '台式机' }, { id: 123, name: '平板电脑' }] },
-    { id: 13, name: '摄影摄像', children: [{ id: 131, name: '单反相机' }, { id: 132, name: '微单相机' }, { id: 133, name: '运动相机' }] }
-  ]},
-  { id: 2, name: '家用电器', children: [
-    { id: 21, name: '大家电', children: [{ id: 211, name: '冰箱' }, { id: 212, name: '洗衣机' }, { id: 213, name: '空调' }] },
-    { id: 22, name: '生活电器', children: [{ id: 221, name: '吸尘器' }, { id: 222, name: '电风扇' }, { id: 223, name: '加湿器' }] },
-    { id: 23, name: '厨房电器', children: [{ id: 231, name: '微波炉' }, { id: 232, name: '电饭煲' }, { id: 233, name: '破壁机' }] }
-  ]},
-  { id: 3, name: '服饰鞋包', children: [
-    { id: 31, name: '男装', children: [{ id: 311, name: '羽绒服' }, { id: 312, name: '西服' }, { id: 313, name: '休闲裤' }] },
-    { id: 32, name: '女装', children: [{ id: 321, name: '连衣裙' }, { id: 322, name: '针织衫' }, { id: 323, name: '大衣' }] },
-    { id: 33, name: '运动鞋服', children: [{ id: 331, name: '跑步鞋' }, { id: 332, name: '篮球鞋' }, { id: 333, name: '运动服' }] }
-  ]}
-];
+const API = 'http://localhost:3000/api';
 
-function renderTree() {
+async function renderTree() {
+  const res = await (await fetch(API + '/categories')).json();
+  const cats = res.data;
   const el = document.getElementById('categoryTree');
-  el.innerHTML = renderNodes(catData);
+  el.innerHTML = renderNodes(cats);
 }
 
 function renderNodes(nodes) {
@@ -112,11 +98,13 @@ function showAddCategory(parentId) {
   </div>`);
 }
 
-function saveCategory(parentId) {
+async function saveCategory(parentId) {
   const name = document.getElementById('catName').value;
   if (!name) { Admin.showToast('请输入分类名称'); return; }
+  await fetch(API + '/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parent_id: parentId }) });
   Admin.closeModal();
   Admin.showToast('分类 "' + name + '" 添加成功');
+  renderTree();
 }
 
 function editCategory(id, name) {
@@ -124,8 +112,16 @@ function editCategory(id, name) {
     <div class="form-group"><label>分类ID</label><input type="text" value="${id}" disabled></div>
     <div class="form-group"><label>分类名称</label><input type="text" id="editCatName" value="${name}"></div>
     <div class="form-group"><label>排序</label><input type="number" id="editCatSort" value="1"></div>
-    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('分类已更新')">保存</button></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="saveEditCategory(${id})">保存</button></div>
   </div>`);
+}
+
+async function saveEditCategory(id) {
+  const name = document.getElementById('editCatName').value;
+  await fetch(API + '/categories/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  Admin.closeModal();
+  Admin.showToast('分类已更新');
+  renderTree();
 }
 
 function showAddBrand() {

@@ -67,13 +67,14 @@
 
 <script src="js/common.js"></script>
 <script>
-function renderCategory() {
+async function renderCategory() {
   const sidebar = document.getElementById('categorySidebar');
-  let html = Mock.categories.map(c => `
+  const cats = await Mock.categories();
+  let html = cats.map(c => `
     <div class="cat-item">
       ${c.name} <span class="arrow">&gt;</span>
       <div class="cat-sub">
-        ${c.children.map(sub => `<div class="cat-sub-group"><h4><a href="product-list.html?cat=${sub.id}">${sub.name}</a></h4>${sub.brands.map(b => `<a href="product-list.html?brand=${b}">${b}</a>`).join('')}</div>`).join('')}
+        ${c.children.map(sub => `<div class="cat-sub-group"><h4><a href="product-list.html?cat=${sub.id}">${sub.name}</a></h4></div>`).join('')}
       </div>
     </div>
   `).join('');
@@ -115,27 +116,30 @@ function goBanner(idx) {
   bannerIdx = idx;
 }
 
-function renderProducts() {
+async function renderProducts() {
   const hot = document.getElementById('hotProducts');
   const newP = document.getElementById('newProducts');
-  const sorted = [...Mock.products].sort((a,b) => b.sales - a.sales);
+  const res = await apiGet('/products?pageSize=50');
+  const list = res.list || [];
+  const sorted = [...list].sort((a,b) => b.sales - a.sales);
   hot.innerHTML = sorted.slice(0, 10).map(p => productCard(p)).join('');
-  newP.innerHTML = [...Mock.products].reverse().slice(0, 10).map(p => productCard(p)).join('');
+  newP.innerHTML = [...list].reverse().slice(0, 10).map(p => productCard(p)).join('');
 }
 
 function productCard(p) {
+  const price = p.price ? p.price.toFixed(2) : '0.00';
   return `<div class="product-card" onclick="location='product-detail.html?id=${p.id}'">
-    <img src="${p.img}" alt="${p.name}" loading="lazy">
+    <img src="${p.img || 'https://picsum.photos/seed/prod' + p.id + '/400/400'}" alt="${p.name}" loading="lazy">
     <div class="name">${p.name}</div>
-    <div class="price"><span class="unit">¥</span>${p.price.toFixed(2).split('.')[0]}<span class="unit">.${p.price.toFixed(2).split('.')[1]}</span></div>
-    <div class="meta"><span>已售 ${p.sales}</span><span>好评 ${p.rating}分</span></div>
+    <div class="price"><span class="unit">¥</span>${price.split('.')[0]}<span class="unit">.${price.split('.')[1]}</span></div>
+    <div class="meta"><span>已售 ${p.sales || 0}</span><span>好评 ${p.rating || 5}分</span></div>
   </div>`;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   renderCategory();
   initBanner();
-  renderProducts();
+  await renderProducts();
 });
 </script>
 </body>

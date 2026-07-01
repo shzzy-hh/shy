@@ -32,12 +32,7 @@
     <div class="user-actions" id="topbarUser"></div>
   </div>
   <div class="content">
-    <div class="stat-grid">
-      <div class="stat-card up"><div class="label">今日订单数</div><div class="value">128</div><div class="trend" style="color:#52c41a;">↑ 12% 较昨日</div></div>
-      <div class="stat-card up"><div class="label">今日成交金额</div><div class="value">¥58,690</div><div class="trend" style="color:#52c41a;">↑ 8.5% 较昨日</div></div>
-      <div class="stat-card up"><div class="label">今日新增会员</div><div class="value">36</div><div class="trend" style="color:#52c41a;">↑ 5% 较昨日</div></div>
-      <div class="stat-card down"><div class="label">退款订单数</div><div class="value">3</div><div class="trend" style="color:#e4393c;">↓ 2 较昨日</div></div>
-    </div>
+    <div class="stat-grid" id="statsGrid"></div>
 
     <div class="card">
       <div class="card-title">近7天销售趋势</div>
@@ -65,14 +60,8 @@
       <div class="card-title">热销商品排行</div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>排名</th><th>商品名称</th><th>价格</th><th>销量</th><th>销售额</th></tr></thead>
-          <tbody>
-            <tr><td>1</td><td>Apple iPhone 15 Pro Max 256GB</td><td>¥12,999</td><td>1,256</td><td>¥16,326,744</td></tr>
-            <tr><td>2</td><td>华为 Mate 60 Pro</td><td>¥6,999</td><td>982</td><td>¥6,873,018</td></tr>
-            <tr><td>3</td><td>联想 ThinkPad X1 Carbon Gen 11</td><td>¥12,999</td><td>621</td><td>¥8,072,379</td></tr>
-            <tr><td>4</td><td>戴森 V15 Detect 无线吸尘器</td><td>¥4,990</td><td>568</td><td>¥2,834,320</td></tr>
-            <tr><td>5</td><td>索尼 WH-1000XM5 降噪耳机</td><td>¥2,499</td><td>445</td><td>¥1,112,055</td></tr>
-          </tbody>
+          <thead><tr><th>排名</th><th>商品名称</th><th>价格</th><th>销量</th><th>评分</th></tr></thead>
+          <tbody id="topSalesBody"></tbody>
         </table>
       </div>
     </div>
@@ -101,5 +90,23 @@
 </div>
 
 <script src="js/admin.js"></script>
+<script>
+const API = 'http://localhost:3000/api';
+async function loadDashboard() {
+  const stats = await (await fetch(API + '/dashboard/stats')).json();
+  const d = stats.data;
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card up"><div class="label">今日订单数</div><div class="value">${d.orderToday}</div><div class="trend" style="color:#52c41a;">实时数据</div></div>
+    <div class="stat-card up"><div class="label">今日成交金额</div><div class="value">¥${Number(d.amountToday).toFixed(0)}</div><div class="trend" style="color:#52c41a;">实时数据</div></div>
+    <div class="stat-card up"><div class="label">今日新增会员</div><div class="value">${d.memberToday}</div><div class="trend" style="color:#52c41a;">实时数据</div></div>
+    <div class="stat-card down"><div class="label">待审核退款</div><div class="value">${d.refundCount}</div><div class="trend" style="color:#e4393c;">需要处理</div></div>`;
+
+  const topRes = await (await fetch(API + '/dashboard/top-sales')).json();
+  document.getElementById('topSalesBody').innerHTML = topRes.data.map((p, i) =>
+    `<tr><td>${i + 1}</td><td>${p.name}</td><td>¥${Number(p.price || 0).toFixed(2)}</td><td>${p.sales || 0}</td><td>${p.rating || 0}</td></tr>`
+  ).join('');
+}
+loadDashboard();
+</script>
 </body>
 </html>

@@ -49,64 +49,60 @@
 <script>
 let currentSort = 'default', currentPage = 1, pageSize = 15;
 let filteredProducts = [];
+let allCatData = [];
 
 const params = new URLSearchParams(location.search);
 const keyword = params.get('keyword') || '';
 const catId = parseInt(params.get('cat')) || 0;
 const brandFilter = params.get('brand') || '';
 
-function getCategoryName(id) {
-  for (const c of Mock.categories) {
+async function getCategoryName(id) {
+  const cats = await Mock.categories();
+  for (const c of cats) {
     if (c.id === id) return c.name;
-    for (const sub of c.children) {
+    for (const sub of (c.children || [])) {
       if (sub.id === id) return sub.name;
     }
   }
   return '全部商品';
 }
 
-function renderFilters() {
+async function renderFilters() {
   const bar = document.getElementById('filterBar');
-  const brands = [...new Set(Mock.products.map(p => p.brand))];
-  const cats = Mock.categories;
+  const cats = await Mock.categories();
+  allCatData = cats;
+  const brands = [...new Set((filteredProducts.length ? filteredProducts : []).map(p => p.brand_name).filter(Boolean))];
   let html = `<div class="filter-row">
     <div class="filter-label">分类</div>
     <div class="filter-options">
       <a class="${catId === 0 ? 'active' : ''}" href="?keyword=${keyword}">全部</a>
       ${cats.map(c => `<a class="${catId === c.id ? 'active' : ''}" href="?keyword=${keyword}&cat=${c.id}">${c.name}</a>`).join('')}
     </div>
-  </div>
-  <div class="filter-row">
-    <div class="filter-label">品牌</div>
-    <div class="filter-options">
-      <a class="${!brandFilter ? 'active' : ''}" href="?keyword=${keyword}&cat=${catId}">全部</a>
-      ${brands.map(b => `<a class="${brandFilter === b ? 'active' : ''}" href="?keyword=${keyword}&cat=${catId}&brand=${b}">${b}</a>`).join('')}
-    </div>
   </div>`;
+  if (brands.length) {
+    html += `<div class="filter-row">
+      <div class="filter-label">品牌</div>
+      <div class="filter-options">
+        <a class="${!brandFilter ? 'active' : ''}" href="?keyword=${keyword}&cat=${catId}">全部</a>
+        ${brands.map(b => `<a class="${brandFilter === b ? 'active' : ''}" href="?keyword=${keyword}&cat=${catId}&brand=${b}">${b}</a>`).join('')}
+      </div>
+    </div>`;
+  }
   bar.innerHTML = html;
 }
 
-function filterProducts() {
-  filteredProducts = [...Mock.products];
-  if (keyword) {
-    filteredProducts = filteredProducts.filter(p => p.name.includes(keyword));
-  }
-  if (catId) {
-    filteredProducts = filteredProducts.filter(p => p.categoryId === catId || Mock.categories.some(c => c.id === catId && c.children.some(sub => sub.id === p.categoryId)));
-  }
-  if (brandFilter) {
-    filteredProducts = filteredProducts.filter(p => p.brand === brandFilter);
-  }
+async function filterProducts() {
+  const res = await apiGet('/products?' + new URLSearchParams({ keyword: keyword || '', category_id: catId || '', brand: brandFilter || '', page: 1, pageSize: 50 }));
+  filteredProducts = (res.list || []).map(p => ({ ...p, price: p.price || 0, img: p.img || 'https://picsum.photos/seed/prod' + p.id + '/400/400' }));
   applySort();
 }
 
 function applySort() {
   switch (currentSort) {
-    case 'sales': filteredProducts.sort((a,b) => b.sales - a.sales); break;
-    case 'price-asc': filteredProducts.sort((a,b) => a.price - b.price); break;
-    case 'price-desc': filteredProducts.sort((a,b) => b.price - a.price); break;
-    case 'new': filteredProducts.sort((a,b) => b.id - a.id); break;
-    default: filteredProducts.sort((a,b) => a.id - b.id); break;
+    case 'sales': filteredProducts.sort((a,b) => (b.sales || 0) - (a.sales || 0)); break;
+    case 'price-asc': filteredProducts.sort((a,b) => (a.price || 0) - (b.price || 0)); break;
+    case 'price-desc': filteredProducts.sort((a,b) => (b.price || 0) - (a.price || 0)); break;
+    case 'new': filteredProducts.sort((a,b) => (b.id || 0) - (a.id || 0)); break;
   }
   currentPage = 1;
   renderProducts();
@@ -122,14 +118,19 @@ function renderProducts() {
   const start = (currentPage - 1) * pageSize;
   const list = document.getElementById('productList');
   const pageData = filteredProducts.slice(start, start + pageSize);
-  list.innerHTML = pageData.map(p => `<div class="product-card" onclick="location='product-detail.html?id=${p.id}'">
-    <img src="${p.img}" alt="${p.name}" loading="lazy">
-    <div class="name">${p.name}</div>
-    <div class="price"><span class="unit">¥</span>${p.price.toFixed(2).split('.')[0]}<span class="unit">.${p.price.toFixed(2).split('.')[1]}</span></div>
-    <div class="meta"><span>已售 ${p.sales}</span><span>好评 ${p.rating}分</span></div>
-  </div>`).join('');
+  list.innerHTML = pageData.map(p => {
+    const price = p.price ? parseFloat(p.price).toFixed(2) : '0.00';
+    return `<div class="product-card" onclick="location='product-detail.html?id=${p.id}'">
+      <img src="${p.img || 'https://picsum.photos/seed/prod' + p.id + '/400/400'}" alt="${p.name}" loading="lazy">
+      <div class="name">${p.name}</div>
+      <div class="price"><span class="unit">¥</span>${price.split('.')[0]}<span class="unit">.${price.split('.')[1]}</span></div>
+      <div class="meta"><span>已售 ${p.sales || 0}</span><span>好评 ${p.rating || 5}分</span></div>
+    </div>`;
+  }).join('');
   document.getElementById('resultCount').textContent = filteredProducts.length;
-  document.getElementById('breadcrumbLabel').textContent = keyword ? `"${keyword}" 搜索结果` : (brandFilter || getCategoryName(catId) || '全部商品');
+  getCategoryName(catId).then(name => {
+    document.getElementById('breadcrumbLabel').textContent = keyword ? `"${keyword}" 搜索结果` : (brandFilter || name || '全部商品');
+  });
   renderPagination();
 }
 
@@ -153,9 +154,9 @@ function doSearch() {
   location = '?keyword=' + encodeURIComponent(q);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  await filterProducts();
   renderFilters();
-  filterProducts();
 });
 </script>
 </body>

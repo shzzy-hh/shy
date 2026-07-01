@@ -47,9 +47,9 @@
 let currentFilter = '';
 let allOrders = [];
 
-function loadOrders() {
+async function loadOrders() {
   if (!App.isLogin) { location = 'login.html'; return; }
-  allOrders = Mock.generateOrders();
+  allOrders = await Mock.generateOrders();
   renderOrders();
 }
 
@@ -104,15 +104,11 @@ function renderOrders() {
 
 function payOrder(orderSn) { location = 'payment.html?orderSn=' + orderSn; }
 
-function cancelOrder(orderSn) {
-  App.confirm('确定要取消该订单吗？', () => {
-    const o = allOrders.find(o => o.orderSn === orderSn);
-    if (o) { o.status = '已取消';
-      const orders = JSON.parse(localStorage.getItem('orders') || '[]');
-      const idx = orders.findIndex(od => od.orderSn === orderSn);
-      if (idx >= 0) orders[idx] = o;
-      localStorage.setItem('orders', JSON.stringify(orders));
-    }
+async function cancelOrder(orderSn) {
+  App.confirm('确定要取消该订单吗？', async () => {
+    const id = allOrders.find(o => o.orderSn === orderSn)?.id;
+    if (id) await apiPut('/api/orders/' + id + '/status', { status: '已取消' });
+    allOrders = await Mock.generateOrders();
     renderOrders();
     App.showToast('订单已取消');
   });

@@ -46,42 +46,59 @@
 <script src="js/common.js"></script>
 <script>
 const productId = parseInt(new URLSearchParams(location.search).get('id')) || 1;
-const product = Mock.getProduct(productId);
-
-const specs = {
-  '颜色': ['黑色', '白色', '蓝色', '紫色'],
-  '版本': ['128GB', '256GB', '512GB', '1TB']
-};
-
-let selectedSpec = { '颜色': '黑色', '版本': '256GB' };
+let product = null;
+let productSkus = [];
+let selectedSkuId = 0;
 let quantity = 1;
 
-function renderDetail() {
+async function renderDetail() {
+  const data = await Mock.getProduct(productId);
+  const res = await apiGet('/products/' + productId);
+  product = data;
+  productSkus = res.skus || [];
+
   document.getElementById('breadcrumbName').textContent = product.name;
-  const wrap = document.getElementById('detailWrap');
-  const specHtml = Object.entries(specs).map(([key, values]) => `
+
+  const sku = productSkus[0] || {};
+  selectedSkuId = sku.id || 0;
+
+  let specHtml = '';
+  const specs = {};
+  productSkus.forEach(s => {
+    try {
+      const spec = JSON.parse(s.spec_json || '{}');
+      Object.keys(spec).forEach(k => {
+        if (!specs[k]) specs[k] = new Set();
+        specs[k].add(spec[k]);
+      });
+    } catch(e) {}
+  });
+  specHtml = Object.entries(specs).map(([key, values]) => `
     <div class="spec-row">
       <div class="spec-label">${key}</div>
       <div class="spec-options" data-spec="${key}">
-        ${values.map(v => `<a class="${selectedSpec[key] === v ? 'active' : ''}" data-value="${v}" onclick="selectSpec('${key}','${v}')">${v}</a>`).join('')}
+        ${Array.from(values).map(v => `<a class="${v === sku.spec_json ? 'active' : ''}" onclick="selectSku('${key}','${v}')">${v}</a>`).join('')}
       </div>
     </div>
   `).join('');
 
+  const price = sku.price || product.price || 0;
+  const img = sku.image || product.img || 'https://picsum.photos/seed/prod' + productId + '/400/400';
+
+  const wrap = document.getElementById('detailWrap');
   wrap.innerHTML = `
     <div class="detail-gallery">
-      <div class="main-img"><img src="${product.img}" id="mainImg" alt=""></div>
+      <div class="main-img"><img src="${img}" id="mainImg" alt=""></div>
       <div class="thumb-list">
-        ${[0,1,2,3].map(i => `<img src="https://picsum.photos/seed/prod${product.id}_${i}/400/400" class="${i===0?'active':''}" onclick="switchImg(this,'https://picsum.photos/seed/prod${product.id}_${i}/400/400')">`).join('')}
+        ${[img, `https://picsum.photos/seed/prod${productId}_1/400/400`, `https://picsum.photos/seed/prod${productId}_2/400/400`, `https://picsum.photos/seed/prod${productId}_3/400/400`].map((src, i) => `<img src="${src}" class="${i===0?'active':''}" onclick="switchImg(this,'${src}')">`).join('')}
       </div>
     </div>
     <div class="detail-info">
       <h1>${product.name}</h1>
-      <div class="desc">${product.brand} | ${getCategoryName(product.categoryId)} | 正品保障</div>
+      <div class="desc">${product.brand || ''} | 正品保障</div>
       <div class="price-box">
-        <span class="cur-price"><span class="unit">¥</span>${product.price.toFixed(2)}</span>
-        <span class="meta-price">¥${product.originalPrice.toFixed(2)}</span>
-        <span class="sales-info">已售 ${product.sales}件 | 好评率 ${product.rating}分</span>
+        <span class="cur-price"><span class="unit">¥</span>${parseFloat(price).toFixed(2)}</span>
+        <span class="sales-info">已售 ${product.sales || 0}件 | 好评率 ${product.rating || 5}分</span>
       </div>
       ${specHtml}
       <div class="spec-row">
@@ -98,14 +115,22 @@ function renderDetail() {
       </div>
     </div>
   `;
-  document.getElementById('detailDesc').textContent = `${product.name} —— 品质之选，正品保障。本商品由SY商城自营，支持7天无理由退换货，全国联保。品牌：${product.brand}，分类：${getCategoryName(product.categoryId)}。`;
+  document.getElementById('detailDesc').textContent = res.description || product.name + ' —— 品质之选，正品保障。';
 }
 
-function getCategoryName(catId) {
-  for (const c of Mock.categories)
-    for (const sub of c.children)
-      if (sub.id === catId) return sub.name;
-  return '其他';
+function selectSku(key, value) {
+  // Find matching SKU
+  const matching = productSkus.find(s => {
+    try {
+      const spec = JSON.parse(s.spec_json || '{}');
+      return Object.values(spec).includes(value);
+    } catch(e) { return false; }
+  });
+  if (matching) {
+    selectedSkuId = matching.id;
+    const price = matching.price || 0;
+    document.querySelector('.cur-price').innerHTML = `<span class="unit">¥</span>${parseFloat(price).toFixed(2)}`;
+  }
 }
 
 function selectSpec(key, value) {
@@ -126,14 +151,13 @@ function switchImg(el, src) {
 }
 
 function addCart() {
-  const specStr = Object.entries(selectedSpec).map(([k,v]) => `${k}:${v}`).join('; ');
-  App.addToCart(product.id + '-' + specStr, product.name, specStr, product.price, product.img);
+  const sku = productSkus.find(s => s.id === selectedSkuId) || productSkus[0] || {};
+  App.addToCart(sku.id || productId, product.name, sku.spec_json || '', sku.price || 0, sku.image || '');
 }
 
 function buyNow() {
   if (!App.isLogin) { App.showToast('请先登录'); setTimeout(() => location = 'login.html', 800); return; }
-  const specStr = Object.entries(selectedSpec).map(([k,v]) => `${k}:${v}`).join('; ');
-  App.addToCart(product.id + '-' + specStr, product.name, specStr, product.price, product.img);
+  addCart();
   location = 'checkout.html';
 }
 
