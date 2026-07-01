@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>购物车 - SY商城</title>
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div><a href="#">客服中心</a></div>
+    <div id="topbar-right"></div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">SY<span>商城</span></a>
+    <div class="search-box">
+      <input type="text" placeholder="搜索商品..." onkeydown="if(event.key==='Enter')location='product-list.html?keyword='+encodeURIComponent(this.value)">
+      <button onclick="location='product-list.html?keyword='+encodeURIComponent(this.previousElementSibling.value)">搜索</button>
+    </div>
+    <div class="cart-link">
+      <a href="cart.html">购物车 <span class="badge" id="cart-badge" style="display:none">0</span></a>
+    </div>
+  </div>
+</div>
+
+<div class="breadcrumb"><a href="index.html">首页</a><span>&gt;</span><span>购物车</span></div>
+
+<div class="container">
+  <div class="cart-wrap" id="cartWrap">
+    <div class="cart-header">
+      <div class="col-check"><input type="checkbox" id="checkAll" onchange="toggleAll(this.checked)"></div>
+      <div>商品信息</div>
+      <div>单价</div>
+      <div>数量</div>
+      <div>小计</div>
+      <div>操作</div>
+    </div>
+    <div id="cartList"></div>
+    <div class="cart-footer">
+      <div>
+        <label><input type="checkbox" id="checkAll2" onchange="document.getElementById('checkAll').checked=this.checked;toggleAll(this.checked)"> 全选</label>
+        <a href="javascript:void(0)" onclick="deleteSelected()" style="margin-left:16px;color:#999;font-size:13px;">删除选中</a>
+      </div>
+      <div class="total-info">
+        已选 <strong id="selectedCount">0</strong> 件 &nbsp;合计（不含运费）：<strong id="totalAmount">¥0.00</strong>
+        <button class="btn btn-primary ml-10" onclick="checkout()" style="margin-left:20px;padding:10px 40px;">去结算</button>
+      </div>
+    </div>
+  </div>
+  <div id="emptyCart" style="display:none;text-align:center;padding:80px 0;background:#fff;">
+    <p style="font-size:18px;color:#999;margin-bottom:16px;">购物车是空的</p>
+    <a href="product-list.html" class="btn btn-primary">去逛逛</a>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+function renderCart() {
+  App.loadCart();
+  const list = document.getElementById('cartList');
+  const empty = document.getElementById('emptyCart');
+  const wrap = document.getElementById('cartWrap');
+  if (App.cartItems.length === 0) {
+    wrap.style.display = 'none';
+    empty.style.display = 'block';
+    return;
+  }
+  wrap.style.display = '';
+  empty.style.display = 'none';
+  list.innerHTML = App.cartItems.map((item, idx) => `
+    <div class="cart-item ${item.invalid ? 'invalid' : ''}">
+      <div class="col-check"><input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleCheck(${idx}, this.checked)"></div>
+      <div class="col-product">
+        <img src="${item.img}" alt="">
+        <div class="info">
+          <div class="name">${item.name} ${item.invalid ? '<span style="color:#e4393c;font-size:12px;">（失效）</span>' : ''}</div>
+          <div class="spec">${item.spec || ''}</div>
+        </div>
+      </div>
+      <div class="col-price">¥${item.price.toFixed(2)}</div>
+      <div>
+        <div class="num-selector" style="justify-content:center;">
+          <button onclick="changeCount(${idx}, -1)">−</button>
+          <input type="text" value="${item.count}" readonly style="width:36px;">
+          <button onclick="changeCount(${idx}, 1)">+</button>
+        </div>
+      </div>
+      <div class="col-total">¥${(item.price * item.count).toFixed(2)}</div>
+      <div class="col-action"><a onclick="removeItem(${idx})">删除</a></div>
+    </div>
+  `).join('');
+  updateSummary();
+}
+
+function toggleAll(checked) {
+  document.getElementById('checkAll').checked = checked;
+  document.getElementById('checkAll2').checked = checked;
+  App.cartItems.forEach(i => i.checked = checked);
+  App.saveCart();
+  updateSummary();
+}
+
+function toggleCheck(idx, checked) {
+  App.cartItems[idx].checked = checked;
+  App.saveCart();
+  const all = App.cartItems.every(i => i.checked);
+  document.getElementById('checkAll').checked = all;
+  document.getElementById('checkAll2').checked = all;
+  updateSummary();
+}
+
+function changeCount(idx, delta) {
+  const item = App.cartItems[idx];
+  const newCount = item.count + delta;
+  if (newCount < 1 || newCount > 99) return;
+  item.count = newCount;
+  App.saveCart();
+  renderCart();
+}
+
+function removeItem(idx) {
+  App.confirm('确定要删除该商品吗？', () => {
+    App.cartItems.splice(idx, 1);
+    App.cartCount = App.cartItems.reduce((s, i) => s + i.count, 0);
+    App.saveCart();
+    App.renderCartBadge();
+    renderCart();
+  });
+}
+
+function deleteSelected() {
+  const selected = App.cartItems.filter(i => i.checked);
+  if (selected.length === 0) { App.showToast('请选择要删除的商品'); return; }
+  App.confirm('确定要删除选中的商品吗？', () => {
+    App.cartItems = App.cartItems.filter(i => !i.checked);
+    App.cartCount = App.cartItems.reduce((s, i) => s + i.count, 0);
+    App.saveCart();
+    App.renderCartBadge();
+    renderCart();
+  });
+}
+
+function updateSummary() {
+  const selected = App.cartItems.filter(i => i.checked);
+  const count = selected.reduce((s, i) => s + i.count, 0);
+  const total = selected.reduce((s, i) => s + i.price * i.count, 0);
+  document.getElementById('selectedCount').textContent = count;
+  document.getElementById('totalAmount').textContent = '¥' + total.toFixed(2);
+}
+
+function checkout() {
+  const selected = App.cartItems.filter(i => i.checked);
+  if (selected.length === 0) { App.showToast('请选择要结算的商品'); return; }
+  location = 'checkout.html';
+}
+
+document.addEventListener('DOMContentLoaded', renderCart);
+</script>
+</body>
+</html>

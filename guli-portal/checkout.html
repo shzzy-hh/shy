@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>确认订单 - SY商城</title>
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div><a href="#">客服中心</a></div>
+    <div id="topbar-right"></div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-inner" style="justify-content:center;">
+    <a href="index.html" class="logo" style="margin-right:0;">SY<span>商城</span></a>
+  </div>
+</div>
+
+<div class="breadcrumb"><a href="index.html">首页</a><span>&gt;</span><a href="cart.html">购物车</a><span>&gt;</span><span>确认订单</span></div>
+
+<div class="container">
+  <div class="checkout-wrap">
+    <div class="section-block">
+      <h3>收货地址</h3>
+      <div class="address-list" id="addressList"></div>
+      <a href="javascript:void(0)" style="font-size:13px;color:#e4393c;margin-top:8px;display:inline-block;" onclick="showAddressForm()">+ 新增地址</a>
+    </div>
+
+    <div class="section-block">
+      <h3>商品清单</h3>
+      <div id="goodsList"></div>
+    </div>
+
+    <div class="section-block">
+      <h3>优惠券 / 积分</h3>
+      <div style="display:flex;gap:20px;font-size:13px;">
+        <label><input type="checkbox" id="useCoupon" onchange="recalc()"> 使用优惠券</label>
+        <label><input type="checkbox" id="usePoints" onchange="recalc()"> 使用积分抵扣（可用 <strong id="pointsDisplay">0</strong> 积分）</label>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="summary-line"><span class="label">商品总额</span><span class="value" id="goodsTotal">¥0.00</span></div>
+      <div class="summary-line"><span class="label">运费</span><span class="value" id="freight">¥0.00</span></div>
+      <div class="summary-line"><span class="label">优惠券抵扣</span><span class="value" id="couponDeduction">-¥0.00</span></div>
+      <div class="summary-line"><span class="label">积分抵扣</span><span class="value" id="pointsDeduction">-¥0.00</span></div>
+      <div class="summary-line total"><span class="label">应付总额</span><span class="value" id="payAmount">¥0.00</span></div>
+    </div>
+
+    <div style="text-align:right;">
+      <button class="btn btn-primary" onclick="submitOrder()" style="padding:12px 60px;font-size:16px;">提交订单</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+const addresses = [
+  { id: 1, name: '张三', phone: '13800138000', addr: '北京市朝阳区建国路88号SOHO现代城A座1208室', isDefault: true },
+  { id: 2, name: '李四', phone: '13900139000', addr: '上海市浦东新区陆家嘴金融中心B座2201', isDefault: false }
+];
+let selectedAddressId = 1;
+let checkoutItems = [];
+
+function renderCheckout() {
+  App.loadCart();
+  checkoutItems = App.cartItems.filter(i => i.checked);
+  if (checkoutItems.length === 0) { App.showToast('没有待结算的商品'); setTimeout(() => location='cart.html', 500); return; }
+
+  renderAddresses();
+  renderGoods();
+  if (App.user) document.getElementById('pointsDisplay').textContent = App.user.points || 0;
+  recalc();
+}
+
+function renderAddresses() {
+  const el = document.getElementById('addressList');
+  el.innerHTML = addresses.map(a => `
+    <div class="address-card ${a.id === selectedAddressId ? 'active' : ''}" onclick="selectAddress(${a.id})">
+      <div class="name">${a.name} ${a.isDefault ? '<span class="tag">默认</span>' : ''} <span style="float:right;color:#999;font-weight:400;">${a.phone}</span></div>
+      <div style="color:#999;margin-top:4px;">${a.addr}</div>
+    </div>
+  `).join('');
+}
+
+function selectAddress(id) { selectedAddressId = id; renderAddresses(); }
+
+function renderGoods() {
+  const el = document.getElementById('goodsList');
+  el.innerHTML = checkoutItems.map(item => `
+    <div class="order-goods-item">
+      <img src="${item.img}" alt="">
+      <div class="name">${item.name} <span style="color:#999;font-size:12px;">${item.spec || ''}</span></div>
+      <div class="price">¥${item.price.toFixed(2)} × ${item.count}</div>
+    </div>
+  `).join('');
+}
+
+function recalc() {
+  const goodsTotal = checkoutItems.reduce((s, i) => s + i.price * i.count, 0);
+  const useCoupon = document.getElementById('useCoupon').checked;
+  const usePoints = document.getElementById('usePoints').checked;
+  const points = App.user ? App.user.points : 0;
+
+  const couponDeduction = useCoupon ? Math.min(50, goodsTotal * 0.05) : 0;
+  const pointsDeduction = usePoints ? Math.min(points, goodsTotal * 0.1, 100) : 0;
+  const freightFee = goodsTotal >= 99 ? 0 : 10;
+  const payAmount = goodsTotal + freightFee - couponDeduction - pointsDeduction;
+
+  document.getElementById('goodsTotal').textContent = '¥' + goodsTotal.toFixed(2);
+  document.getElementById('freight').textContent = freightFee > 0 ? '¥' + freightFee.toFixed(2) : '免运费';
+  document.getElementById('couponDeduction').textContent = '-¥' + couponDeduction.toFixed(2);
+  document.getElementById('pointsDeduction').textContent = '-¥' + pointsDeduction.toFixed(2);
+  document.getElementById('payAmount').textContent = '¥' + Math.max(0, payAmount).toFixed(2);
+  return payAmount;
+}
+
+function showAddressForm() {
+  App.showModal(`<div class="modal-box"><h3>新增收货地址</h3>
+    <div class="form-group"><label>收件人</label><input type="text" id="addrName" placeholder="请输入收件人姓名"></div>
+    <div class="form-group"><label>手机号</label><input type="text" id="addrPhone" placeholder="请输入手机号"></div>
+    <div class="form-group"><label>详细地址</label><textarea id="addrDetail" rows="2" placeholder="请输入详细地址"></textarea></div>
+    <div class="btn-group"><button class="btn btn-sm btn-secondary" onclick="App.closeModal()">取消</button><button class="btn btn-sm btn-primary" onclick="addAddress()">保存</button></div>
+  </div>`);
+}
+
+function addAddress() {
+  const name = document.getElementById('addrName').value;
+  const phone = document.getElementById('addrPhone').value;
+  const addr = document.getElementById('addrDetail').value;
+  if (!name || !phone || !addr) { App.showToast('请完整填写信息'); return; }
+  addresses.push({ id: Date.now(), name, phone, addr, isDefault: false });
+  selectedAddressId = addresses[addresses.length - 1].id;
+  renderAddresses();
+  App.closeModal();
+  App.showToast('地址添加成功');
+}
+
+function submitOrder() {
+  if (!App.isLogin) { App.showToast('请先登录'); setTimeout(() => location='login.html', 800); return; }
+  const payAmount = recalc();
+  const addr = addresses.find(a => a.id === selectedAddressId);
+  if (!addr) { App.showToast('请选择收货地址'); return; }
+
+  const now = Date.now();
+  const orderSn = 'SY' + now + String(Math.floor(Math.random()*10000)).padStart(4,'0');
+  const order = {
+    orderSn, status: '待支付', createTime: now, totalAmount: payAmount, payAmount,
+    goods: checkoutItems.map(i => ({ ...i })),
+    address: { name: addr.name, phone: addr.phone, addr: addr.addr }
+  };
+
+  const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+  orders.unshift(order);
+  localStorage.setItem('orders', JSON.stringify(orders));
+
+  const checkedSkus = new Set(checkoutItems.map(i => i.skuId));
+  App.cartItems = App.cartItems.filter(i => !i.checked);
+  App.cartCount = App.cartItems.reduce((s, i) => s + i.count, 0);
+  App.saveCart();
+  App.renderCartBadge();
+
+  App.showToast('订单提交成功');
+  setTimeout(() => location = 'payment.html?orderSn=' + orderSn, 600);
+}
+
+document.addEventListener('DOMContentLoaded', renderCheckout);
+</script>
+</body>
+</html>

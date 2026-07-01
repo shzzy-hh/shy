@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>SY商城 - 登录</title>
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div><a href="#">客服中心</a></div>
+    <div id="topbar-right"></div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-inner" style="justify-content:center;">
+    <a href="index.html" class="logo" style="margin-right:0;">SY<span>商城</span></a>
+  </div>
+</div>
+
+<div class="login-wrap">
+  <div class="tabs">
+    <a id="tabLogin" class="active" onclick="switchTab('login')">账号登录</a>
+    <a id="tabRegister" onclick="switchTab('register')">免费注册</a>
+  </div>
+
+  <form id="loginForm">
+    <div class="form-item"><input type="text" id="loginUsername" placeholder="请输入手机号/邮箱" required></div>
+    <div class="form-item"><input type="password" id="loginPassword" placeholder="请输入密码" required></div>
+    <div class="form-item"><div class="code-row"><input type="text" placeholder="请输入验证码"><img src="https://picsum.photos/seed/captcha/100/36" style="cursor:pointer;height:38px;" onclick="this.src='https://picsum.photos/seed/captcha/'+Date.now()+'/100/36'"></div></div>
+    <div class="form-item"><label><input type="checkbox" checked> 记住我</label> <a href="#" style="float:right;color:#999;font-size:13px;">忘记密码？</a></div>
+    <div class="form-item"><button type="submit" class="btn btn-primary" style="width:100%;">登 录</button></div>
+    <div class="form-item text-center" style="color:#999;font-size:13px;">注册即表示同意 <a href="#" style="color:#e4393c;">《SY商城用户协议》</a></div>
+  </form>
+
+  <form id="registerForm" style="display:none;">
+    <div class="form-item"><input type="text" placeholder="请输入手机号" required></div>
+    <div class="form-item"><div class="code-row"><input type="text" placeholder="请输入验证码"><button class="btn btn-sm btn-secondary" type="button" id="codeBtn" onclick="sendCode()">获取验证码</button></div></div>
+    <div class="form-item"><input type="password" placeholder="请设置登录密码" required></div>
+    <div class="form-item"><input type="password" placeholder="请确认密码" required></div>
+    <div class="form-item"><button type="submit" class="btn btn-primary" style="width:100%;">注 册</button></div>
+  </form>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+function switchTab(tab) {
+  document.getElementById('tabLogin').className = tab === 'login' ? 'active' : '';
+  document.getElementById('tabRegister').className = tab === 'register' ? 'active' : '';
+  document.getElementById('loginForm').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('registerForm').style.display = tab === 'register' ? '' : 'none';
+}
+
+const params = new URLSearchParams(location.search);
+if (params.get('tab') === 'register') switchTab('register');
+
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const username = document.getElementById('loginUsername').value;
+  const password = document.getElementById('loginPassword').value;
+  if (!username || !password) { App.showToast('请输入账号和密码'); return; }
+  App.login(username, password);
+  App.showToast('登录成功');
+  setTimeout(() => location = 'index.html', 500);
+});
+
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  App.showToast('注册成功！已自动登录');
+  App.login('新用户', 'password');
+  setTimeout(() => location = 'index.html', 500);
+});
+
+let codeCountdown = 0;
+function sendCode() {
+  if (codeCountdown > 0) return;
+  App.showToast('验证码已发送');
+  codeCountdown = 60;
+  const btn = document.getElementById('codeBtn');
+  btn.textContent = '60s';
+  const t = setInterval(() => {
+    codeCountdown--;
+    btn.textContent = codeCountdown + 's';
+    if (codeCountdown <= 0) { clearInterval(t); btn.textContent = '获取验证码'; }
+  }, 1000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>个人中心 - SY商城</title>
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div><a href="#">客服中心</a></div>
+    <div id="topbar-right"></div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">SY<span>商城</span></a>
+    <div class="search-box">
+      <input type="text" placeholder="搜索商品..." onkeydown="if(event.key==='Enter')location='product-list.html?keyword='+encodeURIComponent(this.value)">
+      <button onclick="location='product-list.html?keyword='+encodeURIComponent(this.previousElementSibling.value)">搜索</button>
+    </div>
+  </div>
+</div>
+
+<div class="breadcrumb"><a href="index.html">首页</a><span>&gt;</span><span>个人中心</span></div>
+
+<div class="container">
+  <div class="profile-wrap">
+    <div class="profile-sidebar" id="profileSidebar">
+      <div class="user-avatar">
+        <img src="https://picsum.photos/seed/avatar/128/128" alt="">
+        <div class="name" id="profileName">-</div>
+        <div style="font-size:12px;color:#999;margin-top:4px;" id="profileLevel">-</div>
+      </div>
+      <div class="menu-item active" data-page="overview" onclick="switchPage('overview')">账户概览</div>
+      <div class="menu-item" data-page="profile" onclick="switchPage('profile')">个人资料</div>
+      <div class="menu-item" data-page="address" onclick="switchPage('address')">收货地址</div>
+      <div class="menu-item" data-page="favorites" onclick="switchPage('favorites')">我的收藏</div>
+      <div class="menu-item" data-page="coupons" onclick="switchPage('coupons')">我的优惠券</div>
+      <div class="menu-item" data-page="points" onclick="switchPage('points')">积分明细</div>
+      <div class="menu-item" data-page="wallet" onclick="switchPage('wallet')">虚拟钱包</div>
+    </div>
+    <div class="profile-content" id="profileContent"></div>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+let addresses = [
+  { id: 1, name: '张三', phone: '13800138000', addr: '北京市朝阳区建国路88号SOHO现代城A座1208室', isDefault: true },
+  { id: 2, name: '张三', phone: '13800138000', addr: '上海市浦东新区陆家嘴金融中心B座2201', isDefault: false }
+];
+
+function initProfile() {
+  if (!App.isLogin) { location = 'login.html'; return; }
+  if (App.user) {
+    document.getElementById('profileName').textContent = App.user.nickname;
+    document.getElementById('profileLevel').textContent = App.user.level + ' | 积分 ' + App.user.points;
+  }
+  switchPage('overview');
+}
+
+function switchPage(page) {
+  document.querySelectorAll('.profile-sidebar .menu-item').forEach(m => m.className = 'menu-item');
+  document.querySelector(`.profile-sidebar .menu-item[data-page="${page}"]`).className = 'menu-item active';
+  const pages = {
+    overview: renderOverview,
+    profile: renderProfile,
+    address: renderAddress,
+    favorites: renderFavorites,
+    coupons: renderCoupons,
+    points: renderPoints,
+    wallet: renderWallet
+  };
+  if (pages[page]) pages[page]();
+}
+
+function renderOverview() {
+  document.getElementById('profileContent').innerHTML = `
+    <h3 style="margin-bottom:16px;">账户概览</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+      <div style="background:#fef0f0;padding:20px;border-radius:6px;text-align:center;">
+        <div style="font-size:28px;color:#e4393c;font-weight:700;">${App.user ? App.user.points : 0}</div>
+        <div style="font-size:13px;color:#666;margin-top:4px;">当前积分</div>
+      </div>
+      <div style="background:#f0f5ff;padding:20px;border-radius:6px;text-align:center;">
+        <div style="font-size:28px;color:#2b6cb0;font-weight:700;">${App.user ? App.user.balance.toFixed(2) : '0.00'}</div>
+        <div style="font-size:13px;color:#666;margin-top:4px;">钱包余额(¥)</div>
+      </div>
+      <div style="background:#f6ffed;padding:20px;border-radius:6px;text-align:center;">
+        <div style="font-size:28px;color:#52c41a;font-weight:700;">${App.user ? App.user.level : '-'}</div>
+        <div style="font-size:13px;color:#666;margin-top:4px;">会员等级</div>
+      </div>
+    </div>
+    <div style="margin-top:20px;">
+      <h4 style="margin-bottom:10px;">最近订单</h4>
+      <div style="font-size:13px;color:#999;">暂无最近订单 <a href="order.html" style="color:#e4393c;">查看全部订单 &gt;</a></div>
+    </div>
+  `;
+}
+
+function renderProfile() {
+  const u = App.user;
+  document.getElementById('profileContent').innerHTML = `
+    <h3 style="margin-bottom:16px;">个人资料</h3>
+    <div style="font-size:14px;line-height:2.4;">
+      <div><span style="color:#999;">昵称：</span>${u.nickname} <a href="javascript:void(0)" style="font-size:12px;color:#e4393c;" onclick="App.showToast('功能开发中')">[修改]</a></div>
+      <div><span style="color:#999;">手机号：</span>${u.phone}</div>
+      <div><span style="color:#999;">邮箱：</span>${u.email}</div>
+      <div><span style="color:#999;">会员等级：</span>${u.level}</div>
+      <div><span style="color:#999;">当前积分：</span>${u.points}</div>
+    </div>
+  `;
+}
+
+function renderAddress() {
+  let html = `<h3 style="margin-bottom:16px;">收货地址 <a href="javascript:void(0)" style="font-size:12px;color:#e4393c;font-weight:400;" onclick="showAddrForm()">+ 新增</a></h3>`;
+  addresses.forEach((a, idx) => {
+    html += `<div style="padding:12px;border:1px solid #eee;margin-bottom:8px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;">
+      <div><strong>${a.name}</strong> ${a.phone}<br><span style="color:#999;font-size:13px;">${a.addr}</span></div>
+      <div style="font-size:12px;">
+        ${a.isDefault ? '<span style="background:#e4393c;color:#fff;padding:1px 6px;border-radius:2px;">默认</span>' : ''}
+        <a href="javascript:void(0)" style="margin-left:8px;color:#e4393c;" onclick="App.showToast('功能开发中')">编辑</a>
+        <a href="javascript:void(0)" style="margin-left:8px;color:#999;" onclick="deleteAddr(${idx})">删除</a>
+      </div>
+    </div>`;
+  });
+  document.getElementById('profileContent').innerHTML = html;
+}
+
+function showAddrForm() {
+  App.showModal(`<div class="modal-box"><h3>新增收货地址</h3>
+    <div class="form-group"><label>收件人</label><input type="text" id="frmName"></div>
+    <div class="form-group"><label>手机号</label><input type="text" id="frmPhone"></div>
+    <div class="form-group"><label>详细地址</label><textarea id="frmAddr" rows="2"></textarea></div>
+    <div class="btn-group"><button class="btn btn-sm btn-secondary" onclick="App.closeModal()">取消</button><button class="btn btn-sm btn-primary" onclick="saveAddr()">保存</button></div>
+  </div>`);
+}
+
+function saveAddr() {
+  const name = document.getElementById('frmName').value;
+  const phone = document.getElementById('frmPhone').value;
+  const addr = document.getElementById('frmAddr').value;
+  if (!name || !phone || !addr) { App.showToast('请完整填写信息'); return; }
+  addresses.push({ id: Date.now(), name, phone, addr, isDefault: false });
+  App.closeModal();
+  renderAddress();
+  App.showToast('地址添加成功');
+}
+
+function deleteAddr(idx) {
+  App.confirm('确定要删除该地址吗？', () => {
+    addresses.splice(idx, 1);
+    renderAddress();
+  });
+}
+
+function renderFavorites() {
+  const items = Mock.products.slice(0, 8);
+  let html = `<h3 style="margin-bottom:16px;">我的收藏（${items.length}）</h3><div class="product-grid">`;
+  items.forEach(p => {
+    html += `<div class="product-card">
+      <img src="${p.img}" alt="" onclick="location='product-detail.html?id=${p.id}'">
+      <div class="name">${p.name}</div>
+      <div class="price">¥${p.price.toFixed(2)}</div>
+      <div style="text-align:center;margin-top:4px;"><button class="btn btn-sm btn-secondary" onclick="App.showToast('已取消收藏')">取消收藏</button></div>
+    </div>`;
+  });
+  html += '</div>';
+  document.getElementById('profileContent').innerHTML = html;
+}
+
+function renderCoupons() {
+  document.getElementById('profileContent').innerHTML = `
+    <h3 style="margin-bottom:16px;">我的优惠券</h3>
+    <div style="display:grid;gap:12px;">
+      ${[
+        { name: '全场满减券', condition: '满200元可用', amount: '¥20', expire: '2026-07-31', status: '可用' },
+        { name: '新用户专享', condition: '无门槛', amount: '¥10', expire: '2026-08-15', status: '可用' },
+        { name: '数码品类券', condition: '满1000元可用', amount: '¥50', expire: '2026-06-01', status: '已过期' }
+      ].map(c => `
+        <div style="display:flex;padding:16px;border:1px solid ${c.status === '可用' ? '#e4393c' : '#eee'};border-radius:6px;background:${c.status === '可用' ? '#fef0f0' : '#fafafa'};">
+          <div style="width:100px;text-align:center;border-right:1px dashed #ddd;padding-right:16px;">
+            <div style="font-size:24px;color:${c.status === '可用' ? '#e4393c' : '#999'};font-weight:700;">${c.amount}</div>
+          </div>
+          <div style="flex:1;padding-left:16px;">
+            <div style="font-weight:600;">${c.name}</div>
+            <div style="font-size:12px;color:#999;margin-top:4px;">${c.condition}</div>
+            <div style="font-size:12px;color:#999;">有效期至 ${c.expire}</div>
+          </div>
+          <div style="text-align:right;">
+            <span style="color:${c.status === '可用' ? '#52c41a' : '#999'};font-size:13px;">${c.status}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderPoints() {
+  const records = [
+    { time: Date.now() - 86400000, desc: '订单消费获得', points: '+128' },
+    { time: Date.now() - 172800000, desc: '每日签到', points: '+5' },
+    { time: Date.now() - 259200000, desc: '积分兑换优惠券', points: '-200' }
+  ];
+  document.getElementById('profileContent').innerHTML = `
+    <h3 style="margin-bottom:16px;">积分明细</h3>
+    <div style="font-size:24px;font-weight:700;color:#e4393c;margin-bottom:16px;">${App.user ? App.user.points : 0} 积分</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr style="background:#f5f5f5;"><th style="padding:8px;text-align:left;">时间</th><th style="padding:8px;text-align:left;">说明</th><th style="padding:8px;text-align:right;">积分</th></tr>
+      ${records.map(r => `<tr><td style="padding:8px;">${App.formatDate(r.time)}</td><td style="padding:8px;">${r.desc}</td><td style="padding:8px;text-align:right;color:${r.points.startsWith('+') ? '#52c41a' : '#e4393c'};">${r.points}</td></tr>`).join('')}
+    </table>
+  `;
+}
+
+function renderWallet() {
+  const records = [
+    { time: Date.now() - 3600000, desc: '订单支付', amount: '-1299.00' },
+    { time: Date.now() - 86400000, desc: '余额充值', amount: '+5000.00' },
+    { time: Date.now() - 604800000, desc: '退款', amount: '+599.00' }
+  ];
+  document.getElementById('profileContent').innerHTML = `
+    <h3 style="margin-bottom:16px;">虚拟钱包</h3>
+    <div style="font-size:28px;font-weight:700;color:#e4393c;margin-bottom:16px;">¥${App.user ? App.user.balance.toFixed(2) : '0.00'}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr style="background:#f5f5f5;"><th style="padding:8px;text-align:left;">时间</th><th style="padding:8px;text-align:left;">说明</th><th style="padding:8px;text-align:right;">金额</th></tr>
+      ${records.map(r => `<tr><td style="padding:8px;">${App.formatDate(r.time)}</td><td style="padding:8px;">${r.desc}</td><td style="padding:8px;text-align:right;color:${r.amount.startsWith('+') ? '#52c41a' : '#e4393c'};">¥${r.amount}</td></tr>`).join('')}
+    </table>
+  `;
+}
+
+document.addEventListener('DOMContentLoaded', initProfile);
+</script>
+</body>
+</html>

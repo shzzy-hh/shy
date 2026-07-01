@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>我的订单 - SY商城</title>
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div><a href="#">客服中心</a></div>
+    <div id="topbar-right"></div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">SY<span>商城</span></a>
+    <div class="search-box">
+      <input type="text" placeholder="搜索商品..." onkeydown="if(event.key==='Enter')location='product-list.html?keyword='+encodeURIComponent(this.value)">
+      <button onclick="location='product-list.html?keyword='+encodeURIComponent(this.previousElementSibling.value)">搜索</button>
+    </div>
+  </div>
+</div>
+
+<div class="breadcrumb"><a href="index.html">首页</a><span>&gt;</span><span>我的订单</span></div>
+
+<div class="container">
+  <div class="order-tabs" id="orderTabs">
+    <a class="active" data-status="" onclick="filterOrders('')">全部</a>
+    <a data-status="待支付" onclick="filterOrders('待支付')">待支付</a>
+    <a data-status="待发货" onclick="filterOrders('待发货')">待发货</a>
+    <a data-status="已发货" onclick="filterOrders('已发货')">已发货</a>
+    <a data-status="已完成" onclick="filterOrders('已完成')">已完成</a>
+    <a data-status="已取消" onclick="filterOrders('已取消')">已取消</a>
+  </div>
+  <div id="orderList"></div>
+  <div id="emptyOrder" style="display:none;text-align:center;padding:60px;background:#fff;">
+    <p style="font-size:16px;color:#999;">暂无订单</p>
+    <a href="product-list.html" class="btn btn-primary mt-10" style="display:inline-block;">去逛逛</a>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+let currentFilter = '';
+let allOrders = [];
+
+function loadOrders() {
+  if (!App.isLogin) { location = 'login.html'; return; }
+  allOrders = Mock.generateOrders();
+  renderOrders();
+}
+
+function filterOrders(status) {
+  currentFilter = status;
+  document.querySelectorAll('.order-tabs a').forEach(a => a.className = a.dataset.status === status ? 'active' : '');
+  renderOrders();
+}
+
+function renderOrders() {
+  const filtered = currentFilter ? allOrders.filter(o => o.status === currentFilter) : allOrders;
+  const list = document.getElementById('orderList');
+  const empty = document.getElementById('emptyOrder');
+
+  if (filtered.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.innerHTML = filtered.map(o => {
+    const goodsHtml = o.goods.map(g => `
+      <div style="display:flex;align-items:center;gap:12px;padding:6px 0;">
+        <img src="${g.img}" style="width:54px;height:54px;object-fit:cover;" alt="">
+        <div style="flex:1;font-size:13px;">${g.name}</div>
+        <div style="color:#e4393c;font-size:13px;">¥${g.price.toFixed(2)}</div>
+      </div>
+    `).join('');
+    return `<div class="order-card">
+      <div class="order-header">
+        <span>订单编号：${o.orderSn}</span>
+        <span>下单时间：${App.formatDate(o.createTime)}</span>
+        <span style="color:#e4393c;font-weight:600;">${o.status}</span>
+      </div>
+      <div class="order-body">
+        <div style="flex:1;">${goodsHtml}</div>
+        <div class="price-info">
+          <div class="amount">¥${o.payAmount.toFixed(2)}</div>
+          <div class="status"><span style="color:#e4393c;">${o.status}</span></div>
+        </div>
+      </div>
+      <div class="order-footer">
+        ${o.status === '待支付' ? `<button class="btn btn-sm btn-primary" onclick="payOrder('${o.orderSn}')">立即支付</button><button class="btn btn-sm btn-secondary" onclick="cancelOrder('${o.orderSn}')" style="margin-left:8px;">取消订单</button>` : ''}
+        ${o.status === '已发货' ? `<button class="btn btn-sm btn-secondary" onclick="confirmReceive('${o.orderSn}')">确认收货</button>` : ''}
+        ${o.status === '已支付' ? `<span style="font-size:13px;color:#999;">等待卖家发货</span>` : ''}
+        ${o.status === '已完成' || o.status === '已取消' ? `<span style="font-size:13px;color:#999;">订单已${o.status}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function payOrder(orderSn) { location = 'payment.html?orderSn=' + orderSn; }
+
+function cancelOrder(orderSn) {
+  App.confirm('确定要取消该订单吗？', () => {
+    const o = allOrders.find(o => o.orderSn === orderSn);
+    if (o) { o.status = '已取消';
+      const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+      const idx = orders.findIndex(od => od.orderSn === orderSn);
+      if (idx >= 0) orders[idx] = o;
+      localStorage.setItem('orders', JSON.stringify(orders));
+    }
+    renderOrders();
+    App.showToast('订单已取消');
+  });
+}
+
+function confirmReceive(orderSn) {
+  App.confirm('确定已收到商品吗？', () => {
+    const o = allOrders.find(o => o.orderSn === orderSn);
+    if (o) { o.status = '已完成';
+      const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+      const idx = orders.findIndex(od => od.orderSn === orderSn);
+      if (idx >= 0) orders[idx] = o;
+      localStorage.setItem('orders', JSON.stringify(orders));
+    }
+    renderOrders();
+    App.showToast('已确认收货');
+  });
+}
+
+document.addEventListener('DOMContentLoaded', loadOrders);
+</script>
+</body>
+</html>

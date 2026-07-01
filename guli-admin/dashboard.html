@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>数据看板 - SY商城管理后台</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo"><span>SY</span>商城 · 管理后台</div>
+  <div class="admin-info" id="adminInfo"></div>
+  <div style="flex:1;overflow-y:auto;">
+    <div class="nav-section">概览</div>
+    <div class="nav-item active" onclick="navigateTo('dashboard')">数据看板</div>
+    <div class="nav-section">商品</div>
+    <div class="nav-item" onclick="navigateTo('category')">分类管理</div>
+    <div class="nav-item" onclick="navigateTo('product')">商品管理</div>
+    <div class="nav-section">交易</div>
+    <div class="nav-item" onclick="navigateTo('order')">订单管理</div>
+    <div class="nav-section">营销</div>
+    <div class="nav-item" onclick="navigateTo('marketing')">营销管理</div>
+    <div class="nav-section">用户</div>
+    <div class="nav-item" onclick="navigateTo('member')">会员管理</div>
+    <div class="nav-item" onclick="navigateTo('permission')">权限管理</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="title">数据看板</div>
+    <div class="user-actions" id="topbarUser"></div>
+  </div>
+  <div class="content">
+    <div class="stat-grid">
+      <div class="stat-card up"><div class="label">今日订单数</div><div class="value">128</div><div class="trend" style="color:#52c41a;">↑ 12% 较昨日</div></div>
+      <div class="stat-card up"><div class="label">今日成交金额</div><div class="value">¥58,690</div><div class="trend" style="color:#52c41a;">↑ 8.5% 较昨日</div></div>
+      <div class="stat-card up"><div class="label">今日新增会员</div><div class="value">36</div><div class="trend" style="color:#52c41a;">↑ 5% 较昨日</div></div>
+      <div class="stat-card down"><div class="label">退款订单数</div><div class="value">3</div><div class="trend" style="color:#e4393c;">↓ 2 较昨日</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">近7天销售趋势</div>
+      <div style="height:260px;display:flex;align-items:flex-end;gap:20px;padding:20px 0;" id="trendChart">
+        <script>
+          const days = ['6/24','6/25','6/26','6/27','6/28','6/29','6/30'];
+          const values = [32000, 28000, 45000, 38000, 52000, 48690, 58690];
+          const max = Math.max(...values);
+          const chart = document.getElementById('trendChart');
+          chart.innerHTML = days.map((d, i) => {
+            const h = (values[i] / max * 200);
+            return `<div style="flex:1;text-align:center;">
+              <div style="font-size:11px;color:#999;margin-bottom:4px;">${Admin.formatPrice(values[i])}</div>
+              <div style="height:200px;display:flex;flex-direction:column-reverse;">
+                <div style="height:${h}px;background:${values[i] === max ? '#e4393c' : '#f0b4b4'};border-radius:4px 4px 0 0;transition:height 0.3s;"></div>
+              </div>
+              <div style="font-size:12px;color:#666;margin-top:6px;">${d}</div>
+            </div>`;
+          }).join('');
+        </script>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">热销商品排行</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>排名</th><th>商品名称</th><th>价格</th><th>销量</th><th>销售额</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Apple iPhone 15 Pro Max 256GB</td><td>¥12,999</td><td>1,256</td><td>¥16,326,744</td></tr>
+            <tr><td>2</td><td>华为 Mate 60 Pro</td><td>¥6,999</td><td>982</td><td>¥6,873,018</td></tr>
+            <tr><td>3</td><td>联想 ThinkPad X1 Carbon Gen 11</td><td>¥12,999</td><td>621</td><td>¥8,072,379</td></tr>
+            <tr><td>4</td><td>戴森 V15 Detect 无线吸尘器</td><td>¥4,990</td><td>568</td><td>¥2,834,320</td></tr>
+            <tr><td>5</td><td>索尼 WH-1000XM5 降噪耳机</td><td>¥2,499</td><td>445</td><td>¥1,112,055</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="card">
+        <div class="card-title">订单状态分布</div>
+        <div style="font-size:13px;line-height:2.4;">
+          <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#faad14;margin-right:8px;"></span>待支付 <span style="float:right;">32 单</span></div>
+          <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#1890ff;margin-right:8px;"></span>待发货 <span style="float:right;">18 单</span></div>
+          <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#52c41a;margin-right:8px;"></span>已发货 <span style="float:right;">45 单</span></div>
+          <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e4393c;margin-right:8px;"></span>退款中 <span style="float:right;">3 单</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">快捷入口</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <a href="order.html" style="display:block;padding:16px;background:#fef0f0;border-radius:6px;text-align:center;font-size:13px;">📦 待发货处理</a>
+          <a href="product.html" style="display:block;padding:16px;background:#f0f5ff;border-radius:6px;text-align:center;font-size:13px;">🏷️ 商品上架</a>
+          <a href="marketing.html" style="display:block;padding:16px;background:#f6ffed;border-radius:6px;text-align:center;font-size:13px;">🎯 创建秒杀</a>
+          <a href="order.html" style="display:block;padding:16px;background:#fffbe6;border-radius:6px;text-align:center;font-size:13px;">💳 退款审核</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+</body>
+</html>

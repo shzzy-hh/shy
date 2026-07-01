@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>订单管理 - SY商城管理后台</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo"><span>SY</span>商城 · 管理后台</div>
+  <div class="admin-info" id="adminInfo"></div>
+  <div style="flex:1;overflow-y:auto;">
+    <div class="nav-section">概览</div>
+    <div class="nav-item" onclick="navigateTo('dashboard')">数据看板</div>
+    <div class="nav-section">商品</div>
+    <div class="nav-item" onclick="navigateTo('category')">分类管理</div>
+    <div class="nav-item" onclick="navigateTo('product')">商品管理</div>
+    <div class="nav-section">交易</div>
+    <div class="nav-item active" onclick="navigateTo('order')">订单管理</div>
+    <div class="nav-section">营销</div>
+    <div class="nav-item" onclick="navigateTo('marketing')">营销管理</div>
+    <div class="nav-section">用户</div>
+    <div class="nav-item" onclick="navigateTo('member')">会员管理</div>
+    <div class="nav-item" onclick="navigateTo('permission')">权限管理</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="title">订单管理</div>
+    <div class="user-actions" id="topbarUser"></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="card-title">订单查询</div>
+      <div class="filter-bar">
+        <input type="text" placeholder="订单编号"><input type="text" placeholder="会员账号"><select><option>全部状态</option><option>待支付</option><option>待发货</option><option>已发货</option><option>已完成</option><option>已取消</option></select>
+        <input type="text" placeholder="下单起始日期" onfocus="this.type='date'"><input type="text" placeholder="下单结束日期" onfocus="this.type='date'">
+        <button class="btn btn-primary btn-sm">查询</button>
+        <button class="btn btn-default btn-sm" onclick="Admin.showToast('已重置')">重置</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">订单列表</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>订单编号</th><th>下单时间</th><th>会员</th><th>商品数</th><th>实付金额</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td>202406301234567890</td><td>2026-06-30 10:30:00</td><td>张三</td><td>1</td><td>¥12,999.00</td><td><span class="tag tag-warning">待支付</span></td><td><a class="btn btn-sm btn-default" onclick="Admin.showToast('查看详情')">详情</a><a class="btn btn-sm btn-danger" onclick="Admin.confirm('确定取消该订单？',()=>Admin.showToast('已取消'))">取消</a></td></tr>
+            <tr><td>202406291234567891</td><td>2026-06-29 14:20:00</td><td>李四</td><td>1</td><td>¥699.00</td><td><span class="tag tag-primary">待发货</span></td><td><a class="btn btn-sm btn-default">详情</a><a class="btn btn-sm btn-success" onclick="showShip()">发货</a></td></tr>
+            <tr><td>202406281234567892</td><td>2026-06-28 09:15:00</td><td>王五</td><td>2</td><td>¥5,999.00</td><td><span class="tag tag-success">已发货</span></td><td><a class="btn btn-sm btn-default">详情</a><a class="btn btn-sm btn-default">查看物流</a></td></tr>
+            <tr><td>202406201234567893</td><td>2026-06-20 16:45:00</td><td>赵六</td><td>1</td><td>¥4,990.00</td><td><span class="tag tag-default">已完成</span></td><td><a class="btn btn-sm btn-default">详情</a></td></tr>
+            <tr><td>202406271234567894</td><td>2026-06-27 11:00:00</td><td>钱七</td><td>1</td><td>¥3,299.00</td><td><span class="tag tag-danger">退款申请</span></td><td><a class="btn btn-sm btn-default">详情</a><a class="btn btn-sm btn-success" onclick="Admin.confirm('确认退款？金额将退回用户钱包',()=>Admin.showToast('退款已处理'))">审核通过</a><a class="btn btn-sm btn-danger">拒绝</a></td></tr>
+            <tr><td>202406251234567895</td><td>2026-06-25 08:30:00</td><td>孙八</td><td>1</td><td>¥2,499.00</td><td><span class="tag tag-default">已取消</span></td><td><a class="btn btn-sm btn-default">详情</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination"><a class="active">1</a><a>2</a><a>3</a><a>4</a><a>5</a></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+<script>
+function showShip() {
+  Admin.showModal(`<div class="modal-box"><h3>发货处理</h3>
+    <div class="form-group"><label>订单编号</label><input type="text" value="202406291234567891" disabled></div>
+    <div class="form-group"><label>物流公司</label><select><option>顺丰速运</option><option>中通快递</option><option>圆通速递</option><option>韵达快递</option><option>京东物流</option></select></div>
+    <div class="form-group"><label>物流单号</label><input type="text" placeholder="请输入物流单号"></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('发货成功，订单状态已更新')">确认发货</button></div>
+  </div>`);
+}
+</script>
+</body>
+</html>

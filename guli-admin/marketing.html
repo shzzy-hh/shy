@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>营销管理 - SY商城管理后台</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo"><span>SY</span>商城 · 管理后台</div>
+  <div class="admin-info" id="adminInfo"></div>
+  <div style="flex:1;overflow-y:auto;">
+    <div class="nav-section">概览</div>
+    <div class="nav-item" onclick="navigateTo('dashboard')">数据看板</div>
+    <div class="nav-section">商品</div>
+    <div class="nav-item" onclick="navigateTo('category')">分类管理</div>
+    <div class="nav-item" onclick="navigateTo('product')">商品管理</div>
+    <div class="nav-section">交易</div>
+    <div class="nav-item" onclick="navigateTo('order')">订单管理</div>
+    <div class="nav-section">营销</div>
+    <div class="nav-item active" onclick="navigateTo('marketing')">营销管理</div>
+    <div class="nav-section">用户</div>
+    <div class="nav-item" onclick="navigateTo('member')">会员管理</div>
+    <div class="nav-item" onclick="navigateTo('permission')">权限管理</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="title">营销管理</div>
+    <div class="user-actions" id="topbarUser"></div>
+  </div>
+  <div class="content">
+    <div class="tabs">
+      <a class="active" onclick="switchTab(this,'coupon')">优惠券管理</a>
+      <a onclick="switchTab(this,'seckill')">秒杀活动</a>
+      <a onclick="switchTab(this,'fullcut')">满减活动</a>
+    </div>
+
+    <div id="couponPanel">
+      <div class="card">
+        <div class="card-title">
+          优惠券列表
+          <button class="btn btn-primary btn-sm" style="float:right;" onclick="showAddCoupon()">+ 新建优惠券</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>优惠券ID</th><th>名称</th><th>类型</th><th>面额</th><th>使用门槛</th><th>发放总量</th><th>已领取</th><th>已使用</th><th>有效期</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>全场满减券</td><td>满减券</td><td>¥20</td><td>满200元</td><td>10,000</td><td>3,256</td><td>1,892</td><td>2026-07-31</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-primary">发放</a></td></tr>
+              <tr><td>2</td><td>新人专享直减券</td><td>直减券</td><td>¥10</td><td>无门槛</td><td>5,000</td><td>2,100</td><td>980</td><td>2026-12-31</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-primary">发放</a></td></tr>
+              <tr><td>3</td><td>数码品类券</td><td>满减券</td><td>¥50</td><td>满1000元</td><td>3,000</td><td>856</td><td>320</td><td>2026-08-15</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-primary">发放</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="seckillPanel" style="display:none;">
+      <div class="card">
+        <div class="card-title">
+          秒杀活动
+          <button class="btn btn-primary btn-sm" style="float:right;" onclick="showAddSeckill()">+ 新建秒杀</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>活动ID</th><th>活动名称</th><th>场次时间</th><th>关联商品</th><th>秒杀价</th><th>活动库存</th><th>限购数量</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>618数码狂欢</td><td>2026-06-18 10:00-12:00</td><td>iPhone 15 Pro Max</td><td>¥9,999</td><td>100</td><td>1</td><td><span class="tag tag-success">已预热</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">结束</a></td></tr>
+              <tr><td>2</td><td>7月清凉节</td><td>2026-07-01 20:00-22:00</td><td>戴森 V15</td><td>¥3,999</td><td>50</td><td>1</td><td><span class="tag tag-warning">待预热</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-primary">预热</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="fullcutPanel" style="display:none;">
+      <div class="card">
+        <div class="card-title">
+          满减活动
+          <button class="btn btn-primary btn-sm" style="float:right;" onclick="showAddFullcut()">+ 新增满减</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>活动ID</th><th>活动名称</th><th>活动时段</th><th>适用范围</th><th>规则</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>618年中促</td><td>2026-06-01 ~ 2026-06-20</td><td>全场</td><td>满200减20，满500减60</td><td><span class="tag tag-success">进行中</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">结束</a></td></tr>
+              <tr><td>2</td><td>数码品类大促</td><td>2026-07-01 ~ 2026-07-15</td><td>手机数码</td><td>满1000减100，满3000减350</td><td><span class="tag tag-warning">未开始</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+<script>
+function switchTab(el, tab) {
+  document.querySelectorAll('.tabs a').forEach(a => a.className = '');
+  el.className = 'active';
+  document.getElementById('couponPanel').style.display = tab === 'coupon' ? '' : 'none';
+  document.getElementById('seckillPanel').style.display = tab === 'seckill' ? '' : 'none';
+  document.getElementById('fullcutPanel').style.display = tab === 'fullcut' ? '' : 'none';
+}
+
+function showAddCoupon() {
+  Admin.showModal(`<div class="modal-box"><h3>新建优惠券</h3>
+    <div class="form-group"><label>优惠券名称</label><input type="text" placeholder="如：全场满100减10"></div>
+    <div class="form-group"><label>优惠券类型</label><select><option>满减券</option><option>直减券</option></select></div>
+    <div class="form-group"><label>面额（元）</label><input type="number" value="10"></div>
+    <div class="form-group"><label>使用门槛（元）</label><input type="number" value="100" placeholder="0表示无门槛"></div>
+    <div class="form-group"><label>发行总量</label><input type="number" value="10000"></div>
+    <div class="form-group"><label>每人限领</label><input type="number" value="1"></div>
+    <div class="form-group"><label>有效期</label><div style="display:flex;gap:8px;"><input type="date" style="flex:1;"><input type="date" style="flex:1;"></div></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('优惠券创建成功')">立即创建</button></div>
+  </div>`);
+}
+
+function showAddSeckill() {
+  Admin.showModal(`<div class="modal-box"><h3>新建秒杀活动</h3>
+    <div class="form-group"><label>活动名称</label><input type="text" placeholder="如：818数码狂欢"></div>
+    <div class="form-group"><label>开始时间</label><input type="datetime-local"></div>
+    <div class="form-group"><label>结束时间</label><input type="datetime-local"></div>
+    <div class="form-group"><label>关联商品SKU</label><input type="text" placeholder="输入SKU ID"></div>
+    <div class="form-group"><label>秒杀价（元）</label><input type="number" value="0"></div>
+    <div class="form-group"><label>活动库存</label><input type="number" value="100"></div>
+    <div class="form-group"><label>限购数量</label><input type="number" value="1"></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('秒杀活动创建成功，请进行库存预热')">创建</button></div>
+  </div>`);
+}
+
+function showAddFullcut() {
+  Admin.showModal(`<div class="modal-box"><h3>新增满减活动</h3>
+    <div class="form-group"><label>活动名称</label><input type="text" placeholder="如：夏季清凉节"></div>
+    <div class="form-group"><label>活动时段</label><div style="display:flex;gap:8px;"><input type="date" style="flex:1;"><input type="date" style="flex:1;"></div></div>
+    <div class="form-group"><label>适用范围</label><select><option>全场</option><option>按分类</option><option>按品牌</option></select></div>
+    <div class="form-group"><label>阶梯规则</label><textarea rows="3" placeholder="每行一条：满额 减额&#10;如：200 20&#10;500 60"></textarea></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('满减活动创建成功')">创建</button></div>
+  </div>`);
+}
+</script>
+</body>
+</html>

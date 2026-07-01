@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>商品管理 - SY商城管理后台</title>
+<link rel="stylesheet" href="css/admin.css">
+<style>
+.sku-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; font-size:12px; }
+.sku-grid .sku-header { background:#f5f5f5; padding:6px; font-weight:600; text-align:center; }
+.sku-grid .sku-cell { padding:6px; text-align:center; }
+.sku-grid .sku-cell input { width:100%; padding:4px 6px; border:1px solid #d9d9d9; border-radius:3px; text-align:center; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo"><span>SY</span>商城 · 管理后台</div>
+  <div class="admin-info" id="adminInfo"></div>
+  <div style="flex:1;overflow-y:auto;">
+    <div class="nav-section">概览</div>
+    <div class="nav-item" onclick="navigateTo('dashboard')">数据看板</div>
+    <div class="nav-section">商品</div>
+    <div class="nav-item" onclick="navigateTo('category')">分类管理</div>
+    <div class="nav-item active" onclick="navigateTo('product')">商品管理</div>
+    <div class="nav-section">交易</div>
+    <div class="nav-item" onclick="navigateTo('order')">订单管理</div>
+    <div class="nav-section">营销</div>
+    <div class="nav-item" onclick="navigateTo('marketing')">营销管理</div>
+    <div class="nav-section">用户</div>
+    <div class="nav-item" onclick="navigateTo('member')">会员管理</div>
+    <div class="nav-item" onclick="navigateTo('permission')">权限管理</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="title">商品管理</div>
+    <div class="user-actions" id="topbarUser"></div>
+  </div>
+  <div class="content">
+    <div class="tabs">
+      <a class="active" onclick="switchTab(this,'spu')">SPU管理</a>
+      <a onclick="switchTab(this,'sku')">SKU管理</a>
+      <a onclick="switchTab(this,'attr')">属性管理</a>
+    </div>
+
+    <div id="spuPanel">
+      <div class="card">
+        <div class="card-title">
+          商品列表
+          <button class="btn btn-primary btn-sm" style="float:right;" onclick="showAddSPU()">+ 新建商品</button>
+        </div>
+        <div class="filter-bar">
+          <input type="text" placeholder="商品名称"><input type="text" placeholder="品牌"><select><option>全部状态</option><option>上架</option><option>下架</option></select>
+          <button class="btn btn-primary btn-sm">搜索</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SPU ID</th><th>商品名称</th><th>分类</th><th>品牌</th><th>价格区间</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Apple iPhone 15 Pro Max 256GB</td><td>手机通讯</td><td>苹果</td><td>¥12,999</td><td><span class="tag tag-success">已上架</span></td><td><a class="btn btn-sm btn-default" onclick="showEditSPU()">编辑</a><a class="btn btn-sm btn-warning">下架</a><a class="btn btn-sm btn-default" onclick="showSKU()">SKU</a></td></tr>
+              <tr><td>2</td><td>华为 Mate 60 Pro</td><td>手机通讯</td><td>华为</td><td>¥6,999</td><td><span class="tag tag-success">已上架</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-warning">下架</a><a class="btn btn-sm btn-default">SKU</a></td></tr>
+              <tr><td>3</td><td>联想 ThinkPad X1 Carbon</td><td>笔记本</td><td>联想</td><td>¥12,999</td><td><span class="tag tag-success">已上架</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-warning">下架</a><a class="btn btn-sm btn-default">SKU</a></td></tr>
+              <tr><td>4</td><td>戴森 V15 Detect 无线吸尘器</td><td>生活电器</td><td>戴森</td><td>¥4,990</td><td><span class="tag tag-default">已下架</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-success">上架</a><a class="btn btn-sm btn-default">SKU</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination"><a class="active">1</a><a onclick="Admin.showToast('翻页功能')">2</a><a>3</a></div>
+      </div>
+    </div>
+
+    <div id="skuPanel" style="display:none;">
+      <div class="card">
+        <div class="card-title">SKU列表 <button class="btn btn-primary btn-sm" style="float:right;">批量设置</button></div>
+        <div class="filter-bar">
+          <input type="text" placeholder="SKU编码"><input type="text" placeholder="商品名称">
+          <button class="btn btn-primary btn-sm">搜索</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SKU ID</th><th>商品名称</th><th>规格</th><th>价格</th><th>库存</th><th>已锁定</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>iPhone 15 Pro Max</td><td>黑色 256GB</td><td>¥12,999</td><td>100</td><td>2</td><td><span class="tag tag-success">在售</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-warning">下架</a></td></tr>
+              <tr><td>102</td><td>iPhone 15 Pro Max</td><td>白色 256GB</td><td>¥12,999</td><td>80</td><td>1</td><td><span class="tag tag-success">在售</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-warning">下架</a></td></tr>
+              <tr><td>103</td><td>iPhone 15 Pro Max</td><td>黑色 512GB</td><td>¥13,999</td><td>50</td><td>0</td><td><span class="tag tag-default">已下架</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-success">上架</a></td></tr>
+              <tr><td>104</td><td>华为 Mate 60 Pro</td><td>雅丹黑 512GB</td><td>¥6,999</td><td>200</td><td>5</td><td><span class="tag tag-success">在售</span></td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-warning">下架</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="attrPanel" style="display:none;">
+      <div class="card">
+        <div class="card-title">属性管理 <button class="btn btn-primary btn-sm" style="float:right;" onclick="showAddAttr()">+ 新增属性</button></div>
+        <div class="filter-bar">
+          <select><option>手机通讯</option><option>电脑办公</option><option>大家电</option></select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>属性ID</th><th>属性名称</th><th>所属分组</th><th>类型</th><th>是否检索</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>颜色</td><td>销售属性</td><td><span class="tag tag-primary">销售属性</span></td><td>是</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+              <tr><td>2</td><td>存储容量</td><td>销售属性</td><td><span class="tag tag-primary">销售属性</span></td><td>是</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+              <tr><td>3</td><td>CPU型号</td><td>规格参数</td><td><span class="tag tag-default">规格参数</span></td><td>否</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+              <tr><td>4</td><td>内存容量</td><td>规格参数</td><td><span class="tag tag-default">规格参数</span></td><td>是</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+<script>
+function switchTab(el, tab) {
+  document.querySelectorAll('.tabs a').forEach(a => a.className = '');
+  el.className = 'active';
+  document.getElementById('spuPanel').style.display = tab === 'spu' ? '' : 'none';
+  document.getElementById('skuPanel').style.display = tab === 'sku' ? '' : 'none';
+  document.getElementById('attrPanel').style.display = tab === 'attr' ? '' : 'none';
+}
+
+function showAddSPU() {
+  Admin.showModal(`<div class="modal-box"><h3>新建商品</h3>
+    <div class="form-group"><label>商品名称</label><input type="text" placeholder="请输入SPU名称"></div>
+    <div class="form-group"><label>选择分类</label><select><option>手机数码 > 手机通讯</option><option>手机数码 > 电脑办公</option><option>家用电器 > 大家电</option></select></div>
+    <div class="form-group"><label>品牌</label><input type="text" placeholder="请输入品牌"></div>
+    <div class="form-group"><label>商品描述</label><textarea rows="3" placeholder="请输入商品描述"></textarea></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('商品创建成功，请进入SKU管理设置规格')">保存</button></div>
+  </div>`);
+}
+
+function showEditSPU() {
+  Admin.showModal(`<div class="modal-box"><h3>编辑商品</h3>
+    <div class="form-group"><label>商品名称</label><input type="text" value="Apple iPhone 15 Pro Max 256GB"></div>
+    <div class="form-group"><label>选择分类</label><select><option>手机数码 > 手机通讯</option></select></div>
+    <div class="form-group"><label>品牌</label><input type="text" value="苹果"></div>
+    <div class="form-group"><label>商品描述</label><textarea rows="3">Apple iPhone 15 Pro Max 256GB 原色钛金属</textarea></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('商品已更新')">保存</button></div>
+  </div>`);
+}
+
+function showSKU() {
+  Admin.showModal(`<div class="modal-box" style="min-width:650px;"><h3>SKU管理 - iPhone 15 Pro Max</h3>
+    <div class="sku-grid">
+      <div class="sku-header">颜色</div>
+      <div class="sku-header">版本</div>
+      <div class="sku-header">价格</div>
+      <div class="sku-header">库存</div>
+      <div class="sku-header">SKU编码</div>
+      <div class="sku-header">操作</div>
+      <div class="sku-cell">黑色</div>
+      <div class="sku-cell">256GB</div>
+      <div class="sku-cell"><input type="text" value="12999"></div>
+      <div class="sku-cell"><input type="text" value="100"></div>
+      <div class="sku-cell"><input type="text" value="AP-IP15-BK256"></div>
+      <div class="sku-cell"><span class="tag tag-success">在售</span></div>
+      <div class="sku-cell">黑色</div>
+      <div class="sku-cell">512GB</div>
+      <div class="sku-cell"><input type="text" value="13999"></div>
+      <div class="sku-cell"><input type="text" value="50"></div>
+      <div class="sku-cell"><input type="text" value="AP-IP15-BK512"></div>
+      <div class="sku-cell"><span class="tag tag-default">下架</span></div>
+      <div class="sku-cell">白色</div>
+      <div class="sku-cell">256GB</div>
+      <div class="sku-cell"><input type="text" value="12999"></div>
+      <div class="sku-cell"><input type="text" value="80"></div>
+      <div class="sku-cell"><input type="text" value="AP-IP15-WH256"></div>
+      <div class="sku-cell"><span class="tag tag-success">在售</span></div>
+    </div>
+    <div style="text-align:right;margin-top:16px;"><button class="btn btn-primary btn-sm" onclick="Admin.closeModal();Admin.showToast('SKU已更新')">保存SKU</button></div>
+  </div>`);
+}
+
+function showAddAttr() {
+  Admin.showModal(`<div class="modal-box"><h3>新增属性</h3>
+    <div class="form-group"><label>属性名称</label><input type="text" placeholder="如：颜色、CPU等"></div>
+    <div class="form-group"><label>属性分组</label><select><option>销售属性</option><option>规格参数</option></select></div>
+    <div class="form-group"><label>是否检索</label><select><option>是</option><option>否</option></select></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('属性添加成功')">保存</button></div>
+  </div>`);
+}
+
+document.addEventListener('DOMContentLoaded', () => Admin.init());
+</script>
+</body>
+</html>

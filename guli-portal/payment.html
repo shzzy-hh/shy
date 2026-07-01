@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>支付 - SY商城</title>
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div><a href="#">客服中心</a></div>
+    <div id="topbar-right"></div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-inner" style="justify-content:center;">
+    <a href="index.html" class="logo" style="margin-right:0;">SY<span>商城</span></a>
+  </div>
+</div>
+
+<div class="breadcrumb"><a href="index.html">首页</a><span>&gt;</span><a href="order.html">我的订单</a><span>&gt;</span><span>支付</span></div>
+
+<div class="container">
+  <div class="payment-wrap">
+    <div style="font-size:48px;color:#52c41a;margin-bottom:16px;">💰</div>
+    <h2>订单确认</h2>
+    <div class="order-info">订单编号：<span id="orderSn">-</span></div>
+    <div class="amount"><span style="font-size:14px;font-weight:400;color:#666;">应付金额：</span>¥<span id="payAmount">0.00</span></div>
+    <div class="order-info" id="countdownDisplay" style="font-size:14px;color:#e4393c;margin-bottom:20px;">剩余支付时间：<span id="countdown">30:00</span></div>
+
+    <div style="margin:20px 0;">
+      <h3 style="text-align:left;font-size:14px;color:#666;margin-bottom:8px;">支付方式</h3>
+      <div class="payment-options">
+        <div class="option active" onclick="selectPayMethod(this,'wallet')">虚拟钱包<br><span style="font-size:12px;color:#999;">余额：¥<span id="balanceDisplay">0.00</span></span></div>
+        <div class="option" onclick="selectPayMethod(this,'alipay')">支付宝<br><span style="font-size:12px;color:#999;">模拟支付</span></div>
+        <div class="option" onclick="selectPayMethod(this,'wechat')">微信支付<br><span style="font-size:12px;color:#999;">模拟支付</span></div>
+      </div>
+    </div>
+
+    <div id="payPasswordArea" style="display:block;">
+      <h3 style="font-size:14px;color:#666;margin-bottom:8px;">输入支付密码</h3>
+      <div class="pay-pwd-input" id="pwdInputs"></div>
+      <div class="order-info" style="color:#999;margin-top:8px;">模拟支付密码：123456</div>
+    </div>
+
+    <div style="margin-top:24px;">
+      <button class="btn btn-primary" onclick="doPay()" id="payBtn" style="padding:12px 60px;font-size:16px;">确认支付</button>
+      <button class="btn btn-secondary" onclick="location='order.html'" style="margin-left:12px;">返回订单</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+let selectedMethod = 'wallet';
+let payPwd = '';
+let countdownSeconds = 1800;
+let order = null;
+
+const params = new URLSearchParams(location.search);
+const orderSn = params.get('orderSn');
+
+function initPayment() {
+  if (!App.isLogin) { location = 'login.html'; return; }
+  if (App.user) document.getElementById('balanceDisplay').textContent = (App.user.balance || 0).toFixed(2);
+
+  const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+  order = orders.find(o => o.orderSn === orderSn);
+  if (!order) { App.showToast('订单不存在'); setTimeout(() => location='order.html', 500); return; }
+
+  document.getElementById('orderSn').textContent = order.orderSn;
+  document.getElementById('payAmount').textContent = order.payAmount.toFixed(2);
+
+  drawPwdInputs();
+  startCountdown();
+}
+
+function drawPwdInputs() {
+  const container = document.getElementById('pwdInputs');
+  container.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const input = document.createElement('input');
+    input.type = 'password';
+    input.maxLength = 1;
+    input.dataset.idx = i;
+    input.addEventListener('input', function() {
+      payPwd = '';
+      const inputs = container.querySelectorAll('input');
+      inputs.forEach(inp => payPwd += inp.value || '');
+      if (this.value && i < 5) inputs[i + 1].focus();
+    });
+    input.addEventListener('keydown', function(e) {
+      if (e.key === 'Backspace' && !this.value && i > 0) {
+        container.querySelectorAll('input')[i - 1].focus();
+      }
+    });
+    container.appendChild(input);
+  }
+  setTimeout(() => container.querySelector('input').focus(), 100);
+}
+
+function selectPayMethod(el, method) {
+  selectedMethod = method;
+  document.querySelectorAll('.payment-options .option').forEach(o => o.className = 'option');
+  el.className = 'option active';
+  document.getElementById('payPasswordArea').style.display = method === 'wallet' ? 'block' : 'block';
+}
+
+function startCountdown() {
+  countdownSeconds = 1800;
+  updateCountdown();
+  window._countdownTimer = setInterval(() => {
+    countdownSeconds--;
+    updateCountdown();
+    if (countdownSeconds <= 0) {
+      clearInterval(window._countdownTimer);
+      App.showToast('支付超时，订单已取消');
+    }
+  }, 1000);
+}
+
+function updateCountdown() {
+  const m = Math.floor(countdownSeconds / 60);
+  const s = countdownSeconds % 60;
+  document.getElementById('countdown').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  if (countdownSeconds <= 300) document.getElementById('countdown').style.color = '#e4393c';
+}
+
+function doPay() {
+  const btn = document.getElementById('payBtn');
+  btn.disabled = true;
+  btn.textContent = '支付中...';
+  btn.className = 'btn btn-disabled';
+
+  setTimeout(() => {
+    if (selectedMethod === 'wallet') {
+      if (payPwd !== '123456') { App.showToast('支付密码错误，请重试'); btn.disabled = false; btn.textContent = '确认支付'; btn.className = 'btn btn-primary'; return; }
+      const balance = App.user ? App.user.balance : 0;
+      if (balance < order.payAmount) { App.showToast('余额不足，请选择其他支付方式'); btn.disabled = false; btn.textContent = '确认支付'; btn.className = 'btn btn-primary'; return; }
+      App.user.balance -= order.payAmount;
+      localStorage.setItem('user', JSON.stringify(App.user));
+    }
+
+    order.status = '已支付';
+    const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+    const idx = orders.findIndex(o => o.orderSn === orderSn);
+    if (idx >= 0) orders[idx] = order;
+    localStorage.setItem('orders', JSON.stringify(orders));
+    clearInterval(window._countdownTimer);
+    App.showToast('支付成功！');
+    setTimeout(() => location = 'order.html', 800);
+  }, 1200);
+}
+
+document.addEventListener('DOMContentLoaded', initPayment);
+</script>
+</body>
+</html>

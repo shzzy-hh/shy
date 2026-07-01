@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>会员管理 - SY商城管理后台</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo"><span>SY</span>商城 · 管理后台</div>
+  <div class="admin-info" id="adminInfo"></div>
+  <div style="flex:1;overflow-y:auto;">
+    <div class="nav-section">概览</div>
+    <div class="nav-item" onclick="navigateTo('dashboard')">数据看板</div>
+    <div class="nav-section">商品</div>
+    <div class="nav-item" onclick="navigateTo('category')">分类管理</div>
+    <div class="nav-item" onclick="navigateTo('product')">商品管理</div>
+    <div class="nav-section">交易</div>
+    <div class="nav-item" onclick="navigateTo('order')">订单管理</div>
+    <div class="nav-section">营销</div>
+    <div class="nav-item" onclick="navigateTo('marketing')">营销管理</div>
+    <div class="nav-section">用户</div>
+    <div class="nav-item active" onclick="navigateTo('member')">会员管理</div>
+    <div class="nav-item" onclick="navigateTo('permission')">权限管理</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="title">会员管理</div>
+    <div class="user-actions" id="topbarUser"></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="card-title">会员查询</div>
+      <div class="filter-bar">
+        <input type="text" placeholder="会员账号/昵称"><input type="text" placeholder="手机号"><select><option>全部等级</option><option>普通会员</option><option>白银会员</option><option>黄金会员</option><option>钻石会员</option></select>
+        <button class="btn btn-primary btn-sm">查询</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">会员列表</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>会员ID</th><th>昵称</th><th>手机号</th><th>邮箱</th><th>等级</th><th>积分</th><th>余额</th><th>注册时间</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>张三</td><td>138****8888</td><td>z***@example.com</td><td><span class="tag tag-primary">黄金会员</span></td><td>1,280</td><td>¥5,200.50</td><td>2025-12-01</td><td><a class="btn btn-sm btn-default" onclick="showMemberDetail()">详情</a></td></tr>
+            <tr><td>2</td><td>李四</td><td>139****9999</td><td>l***@example.com</td><td><span class="tag tag-success">钻石会员</span></td><td>8,560</td><td>¥12,680.00</td><td>2025-06-15</td><td><a class="btn btn-sm btn-default" onclick="showMemberDetail()">详情</a></td></tr>
+            <tr><td>3</td><td>王五</td><td>137****7777</td><td>w***@example.com</td><td><span class="tag tag-default">普通会员</span></td><td>120</td><td>¥320.00</td><td>2026-01-20</td><td><a class="btn btn-sm btn-default" onclick="showMemberDetail()">详情</a></td></tr>
+            <tr><td>4</td><td>赵六</td><td>136****6666</td><td>z***@example.com</td><td><span class="tag tag-warning">白银会员</span></td><td>480</td><td>¥1,560.00</td><td>2026-03-10</td><td><a class="btn btn-sm btn-default" onclick="showMemberDetail()">详情</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination"><a class="active">1</a><a>2</a><a>3</a></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+<script>
+function showMemberDetail() {
+  Admin.showModal(`<div class="modal-box"><h3>会员详情</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;">
+      <div><span class="text-muted">会员ID：</span>1</div>
+      <div><span class="text-muted">昵称：</span>张三</div>
+      <div><span class="text-muted">手机号：</span>138****8888</div>
+      <div><span class="text-muted">邮箱：</span>z***@example.com</div>
+      <div><span class="text-muted">会员等级：</span><span class="tag tag-primary">黄金会员</span></div>
+      <div><span class="text-muted">当前积分：</span>1,280</div>
+      <div><span class="text-muted">钱包余额：</span>¥5,200.50</div>
+      <div><span class="text-muted">注册时间：</span>2025-12-01</div>
+      <div><span class="text-muted">累计消费：</span>¥23,680.00</div>
+      <div><span class="text-muted">订单数：</span>12</div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" onclick="Admin.closeModal()">关闭</button></div>
+  </div>`);
+}
+</script>
+</body>
+</html>

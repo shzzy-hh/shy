@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>分类管理 - SY商城管理后台</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo"><span>SY</span>商城 · 管理后台</div>
+  <div class="admin-info" id="adminInfo"></div>
+  <div style="flex:1;overflow-y:auto;">
+    <div class="nav-section">概览</div>
+    <div class="nav-item" onclick="navigateTo('dashboard')">数据看板</div>
+    <div class="nav-section">商品</div>
+    <div class="nav-item active" onclick="navigateTo('category')">分类管理</div>
+    <div class="nav-item" onclick="navigateTo('product')">商品管理</div>
+    <div class="nav-section">交易</div>
+    <div class="nav-item" onclick="navigateTo('order')">订单管理</div>
+    <div class="nav-section">营销</div>
+    <div class="nav-item" onclick="navigateTo('marketing')">营销管理</div>
+    <div class="nav-section">用户</div>
+    <div class="nav-item" onclick="navigateTo('member')">会员管理</div>
+    <div class="nav-item" onclick="navigateTo('permission')">权限管理</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="title">分类管理</div>
+    <div class="user-actions" id="topbarUser"></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="card-title">
+        商品分类（三级）
+        <button class="btn btn-primary btn-sm" style="float:right;" onclick="showAddCategory()">+ 新增一级分类</button>
+      </div>
+      <div id="categoryTree"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">品牌管理</div>
+      <div class="filter-bar">
+        <input type="text" placeholder="品牌名称" id="brandSearch">
+        <button class="btn btn-primary btn-sm" onclick="Admin.showToast('搜索功能')">搜索</button>
+        <button class="btn btn-primary btn-sm" onclick="showAddBrand()">+ 新增品牌</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>品牌ID</th><th>品牌名称</th><th>品牌LOGO</th><th>关联分类</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>苹果</td><td><img src="https://picsum.photos/seed/apple/60/20" style="height:20px;"></td><td>手机数码</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+            <tr><td>2</td><td>华为</td><td><img src="https://picsum.photos/seed/huawei/60/20" style="height:20px;"></td><td>手机数码</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+            <tr><td>3</td><td>联想</td><td><img src="https://picsum.photos/seed/lenovo/60/20" style="height:20px;"></td><td>电脑办公</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+            <tr><td>4</td><td>海尔</td><td><img src="https://picsum.photos/seed/haier/60/20" style="height:20px;"></td><td>家用电器</td><td><a class="btn btn-sm btn-default">编辑</a><a class="btn btn-sm btn-danger">删除</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+<script>
+const catData = [
+  { id: 1, name: '手机数码', children: [
+    { id: 11, name: '手机通讯', children: [{ id: 111, name: '智能手机' }, { id: 112, name: '功能机' }, { id: 113, name: '对讲机' }] },
+    { id: 12, name: '电脑办公', children: [{ id: 121, name: '笔记本' }, { id: 122, name: '台式机' }, { id: 123, name: '平板电脑' }] },
+    { id: 13, name: '摄影摄像', children: [{ id: 131, name: '单反相机' }, { id: 132, name: '微单相机' }, { id: 133, name: '运动相机' }] }
+  ]},
+  { id: 2, name: '家用电器', children: [
+    { id: 21, name: '大家电', children: [{ id: 211, name: '冰箱' }, { id: 212, name: '洗衣机' }, { id: 213, name: '空调' }] },
+    { id: 22, name: '生活电器', children: [{ id: 221, name: '吸尘器' }, { id: 222, name: '电风扇' }, { id: 223, name: '加湿器' }] },
+    { id: 23, name: '厨房电器', children: [{ id: 231, name: '微波炉' }, { id: 232, name: '电饭煲' }, { id: 233, name: '破壁机' }] }
+  ]},
+  { id: 3, name: '服饰鞋包', children: [
+    { id: 31, name: '男装', children: [{ id: 311, name: '羽绒服' }, { id: 312, name: '西服' }, { id: 313, name: '休闲裤' }] },
+    { id: 32, name: '女装', children: [{ id: 321, name: '连衣裙' }, { id: 322, name: '针织衫' }, { id: 323, name: '大衣' }] },
+    { id: 33, name: '运动鞋服', children: [{ id: 331, name: '跑步鞋' }, { id: 332, name: '篮球鞋' }, { id: 333, name: '运动服' }] }
+  ]}
+];
+
+function renderTree() {
+  const el = document.getElementById('categoryTree');
+  el.innerHTML = renderNodes(catData);
+}
+
+function renderNodes(nodes) {
+  return '<div class="tree-children">' + nodes.map(n => `
+    <div class="tree-node">
+      <div class="node-label">
+        <span>📁</span> ${n.name}
+        <span class="actions">
+          <a onclick="editCategory(${n.id},'${n.name}')">编辑</a>
+          ${n.children ? '' : '<a onclick="Admin.confirm(\'确定删除此分类？\',()=>Admin.showToast(\'已删除\'))">删除</a>'}
+          <a onclick="showAddCategory(${n.id})">+ 新增子分类</a>
+        </span>
+      </div>
+      ${n.children ? renderNodes(n.children) : ''}
+    </div>
+  `).join('') + '</div>';
+}
+
+function showAddCategory(parentId) {
+  parentId = parentId || 0;
+  Admin.showModal(`<div class="modal-box"><h3>${parentId ? '新增子分类' : '新增一级分类'}</h3>
+    <div class="form-group"><label>分类名称</label><input type="text" id="catName" placeholder="请输入分类名称"></div>
+    <div class="form-group"><label>排序</label><input type="number" id="catSort" value="0"></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="saveCategory(${parentId})">保存</button></div>
+  </div>`);
+}
+
+function saveCategory(parentId) {
+  const name = document.getElementById('catName').value;
+  if (!name) { Admin.showToast('请输入分类名称'); return; }
+  Admin.closeModal();
+  Admin.showToast('分类 "' + name + '" 添加成功');
+}
+
+function editCategory(id, name) {
+  Admin.showModal(`<div class="modal-box"><h3>编辑分类</h3>
+    <div class="form-group"><label>分类ID</label><input type="text" value="${id}" disabled></div>
+    <div class="form-group"><label>分类名称</label><input type="text" id="editCatName" value="${name}"></div>
+    <div class="form-group"><label>排序</label><input type="number" id="editCatSort" value="1"></div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('分类已更新')">保存</button></div>
+  </div>`);
+}
+
+function showAddBrand() {
+  Admin.showModal(`<div class="modal-box"><h3>新增品牌</h3>
+    <div class="form-group"><label>品牌名称</label><input type="text" id="brandName" placeholder="请输入品牌名称"></div>
+    <div class="form-group"><label>品牌LOGO</label><input type="text" id="brandLogo" placeholder="请输入LOGO图片URL"></div>
+    <div class="form-group"><label>关联分类</label>
+      <select id="brandCat"><option>手机数码</option><option>家用电器</option><option>服饰鞋包</option><option>食品生鲜</option></select>
+    </div>
+    <div class="form-actions"><button class="btn btn-default" onclick="Admin.closeModal()">取消</button><button class="btn btn-primary" onclick="Admin.closeModal();Admin.showToast('品牌添加成功')">保存</button></div>
+  </div>`);
+}
+
+document.addEventListener('DOMContentLoaded', renderTree);
+</script>
+</body>
+</html>

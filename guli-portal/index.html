@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SY商城 - 正品保障，品质生活</title>
+<link rel="stylesheet" href="css/common.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div><a href="#">商家入驻</a><a href="#">网站导航</a><a href="#">客服中心</a></div>
+    <div id="topbar-right"><a href="login.html">你好，请登录</a><a href="login.html?tab=register">免费注册</a></div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">SY<span>商城</span></a>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索 手机、电脑、服饰..." onkeydown="if(event.key==='Enter')search()">
+      <button onclick="search()">搜索</button>
+    </div>
+    <div class="cart-link">
+      <a href="cart.html">购物车 <span class="badge" id="cart-badge" style="display:none">0</span></a>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-inner">
+    <div class="nav-item all" onmouseenter="showCategory()" onmouseleave="hideCategoryDelayed()">全部商品分类</div>
+    <div class="nav-item active">首页</div>
+    <div class="nav-item" onclick="location='product-list.html'">手机数码</div>
+    <div class="nav-item" onclick="location='product-list.html'">家用电器</div>
+    <div class="nav-item" onclick="location='product-list.html'">服饰鞋包</div>
+    <div class="nav-item" onclick="location='product-list.html'">食品生鲜</div>
+    <div class="nav-item" onclick="location='product-list.html'">美妆个护</div>
+    <div class="nav-item" onclick="location='product-list.html'">图书文娱</div>
+  </div>
+</div>
+
+<div class="category-sidebar" id="categorySidebar" onmouseenter="showCategory()" onmouseleave="hideCategory()"></div>
+
+<div class="banner-wrap" style="position:relative">
+  <div class="banner-slider" id="bannerSlider">
+    <img src="https://picsum.photos/seed/banner1/960/400" alt="" class="active">
+    <img src="https://picsum.photos/seed/banner2/960/400" alt="">
+    <img src="https://picsum.photos/seed/banner3/960/400" alt="">
+    <img src="https://picsum.photos/seed/banner4/960/400" alt="">
+    <div class="banner-dots" id="bannerDots"></div>
+  </div>
+  <div class="banner-extra">
+    <div style="background:#fef0f0;color:#e4393c;font-weight:600;">限时秒杀<br><span style="font-size:12px;font-weight:400;">爆款低至5折</span></div>
+    <div style="background:#f0f5ff;color:#2b6cb0;font-weight:600;">新品首发<br><span style="font-size:12px;font-weight:400;">发现好物</span></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="section-title">热门推荐 <a href="product-list.html" class="more">查看更多 &gt;</a></div>
+  <div class="product-grid" id="hotProducts"></div>
+
+  <div class="section-title">新品上市 <a href="product-list.html" class="more">查看更多 &gt;</a></div>
+  <div class="product-grid" id="newProducts"></div>
+</div>
+
+<script src="js/common.js"></script>
+<script>
+function renderCategory() {
+  const sidebar = document.getElementById('categorySidebar');
+  let html = Mock.categories.map(c => `
+    <div class="cat-item">
+      ${c.name} <span class="arrow">&gt;</span>
+      <div class="cat-sub">
+        ${c.children.map(sub => `<div class="cat-sub-group"><h4><a href="product-list.html?cat=${sub.id}">${sub.name}</a></h4>${sub.brands.map(b => `<a href="product-list.html?brand=${b}">${b}</a>`).join('')}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  sidebar.innerHTML = html;
+}
+
+function showCategory() {
+  clearTimeout(window._catTimer);
+  document.getElementById('categorySidebar').classList.add('show');
+}
+function hideCategoryDelayed() { window._catTimer = setTimeout(() => hideCategory(), 200); }
+function hideCategory() { document.getElementById('categorySidebar').classList.remove('show'); }
+
+function search() {
+  const q = document.getElementById('searchInput').value.trim();
+  location = 'product-list.html?keyword=' + encodeURIComponent(q || '热门商品');
+}
+
+let bannerIdx = 0, bannerTimer;
+function initBanner() {
+  const slider = document.getElementById('bannerSlider');
+  const imgs = slider.querySelectorAll('img');
+  const dots = document.getElementById('bannerDots');
+  dots.innerHTML = '';
+  imgs.forEach((_, i) => {
+    const dot = document.createElement('span');
+    dot.className = i === 0 ? 'active' : '';
+    dot.onclick = () => goBanner(i);
+    dots.appendChild(dot);
+  });
+  bannerTimer = setInterval(() => goBanner((bannerIdx + 1) % imgs.length), 3500);
+}
+function goBanner(idx) {
+  const slider = document.getElementById('bannerSlider');
+  const imgs = slider.querySelectorAll('img');
+  const dots = slider.querySelectorAll('.banner-dots span');
+  imgs.forEach((img, i) => img.className = i === idx ? 'active' : '');
+  dots.forEach((dot, i) => dot.className = i === idx ? 'active' : '');
+  bannerIdx = idx;
+}
+
+function renderProducts() {
+  const hot = document.getElementById('hotProducts');
+  const newP = document.getElementById('newProducts');
+  const sorted = [...Mock.products].sort((a,b) => b.sales - a.sales);
+  hot.innerHTML = sorted.slice(0, 10).map(p => productCard(p)).join('');
+  newP.innerHTML = [...Mock.products].reverse().slice(0, 10).map(p => productCard(p)).join('');
+}
+
+function productCard(p) {
+  return `<div class="product-card" onclick="location='product-detail.html?id=${p.id}'">
+    <img src="${p.img}" alt="${p.name}" loading="lazy">
+    <div class="name">${p.name}</div>
+    <div class="price"><span class="unit">¥</span>${p.price.toFixed(2).split('.')[0]}<span class="unit">.${p.price.toFixed(2).split('.')[1]}</span></div>
+    <div class="meta"><span>已售 ${p.sales}</span><span>好评 ${p.rating}分</span></div>
+  </div>`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderCategory();
+  initBanner();
+  renderProducts();
+});
+</script>
+</body>
+</html>
